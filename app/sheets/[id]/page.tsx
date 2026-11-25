@@ -36,7 +36,7 @@ type DayInfo = {
 };
 type Bar = {
   key: string;
-  kind: "gray" | "full" | "slot" | "label" | "dots";
+  kind: "gray" | "full" | "slot" | "dots";
   col: number;
   span: number;
   row?: number;
@@ -51,7 +51,9 @@ const THEMES: { key: Theme; label: string }[] = [
   { key: "beige", label: "웜 베이지" },
   { key: "dark", label: "다크" },
 ];
-const PALETTES = [1, 2, 3, 4];
+const PALETTES = [1, 2, 3, 4, 5, 6];
+const THEME_LETTER: Record<Theme, string> = { soft: "A", mono: "B", beige: "C", dark: "D" };
+const PALETTE_NAMES = ["powerful", "futuristic", "modern", "popular", "vintage", "무채색"];
 const SLOTS: { key: Slot; label: string; short: string }[] = [
   { key: "dawn", label: "새벽", short: "새벽" },
   { key: "day", label: "낮", short: "낮" },
@@ -297,11 +299,7 @@ export default function SheetPage() {
       )
     );
 
-    // 4) 종일 불가 글자, 5) 사람별 색 점
-    infos.forEach((inf, col) => {
-      if (inf && inf.blocked)
-        bars.push({ key: `label-${col}`, kind: "label", col, span: 1 });
-    });
+    // 4) 사람별 색 점
     infos.forEach((inf, col) => {
       if (inf && inf.users.length > 0)
         bars.push({
@@ -473,101 +471,97 @@ export default function SheetPage() {
 
   return (
     <Shell>
-      {/* 시트 정보 */}
-      <section className="card">
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <Link href="/sheets" className="muted text-sm">
-              ← 내 시트 목록
-            </Link>
-            <h1 className="mt-1 text-2xl font-bold">{sheet.name}</h1>
+      <div className="sheet-grid">
+        {/* 시트 정보 */}
+        <section className="card area-info">
+          <Link href="/sheets" className="muted text-sm">
+            ← 내 시트 목록
+          </Link>
+          <div className="mt-1 flex items-start justify-between gap-2">
+            <h1 className="sheet-title">{sheet.name}</h1>
+            <button className="btn-sm btn-danger" onClick={leaveSheet}>
+              나가기
+            </button>
           </div>
-          <button className="btn-sm btn-danger" onClick={leaveSheet}>
-            시트 나가기
-          </button>
-        </div>
 
-        <div className="mt-2 flex flex-wrap items-center gap-2">
-          <span className="pill">
-            공유 코드 <span className="font-mono">{sheet.code}</span>
-          </span>
-          <span className="pill">
-            {members.length}/{sheet.max_members}명
-          </span>
-        </div>
-
-        <div className="mt-3 flex flex-wrap gap-2">
-          {members.map((m) => (
-            <span key={m.user_id} className="tag">
-              <span
-                className="dot"
-                style={{ background: `rgb(var(--p${m.color_idx}))` }}
-              />
-              {m.nickname}
-              {m.user_id === sheet.owner_id && (
-                <span className="muted text-xs">(방장)</span>
-              )}
-              {isOwner && m.user_id !== me && (
-                <button
-                  onClick={() => kickMember(m.user_id, m.nickname)}
-                  className="btn-sm btn-danger"
-                >
-                  내보내기
-                </button>
-              )}
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <span className="pill">
+              공유 코드 <span className="font-mono">{sheet.code}</span>
             </span>
-          ))}
-        </div>
+            <span className="pill">
+              {members.length}/{sheet.max_members}명
+            </span>
+          </div>
 
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <span className="muted text-sm">시트 테마</span>
-          <div className="tabs" style={{ marginBottom: 0 }}>
-            {THEMES.map((t) => (
-              <button
-                key={t.key}
-                className={`tab ${sheet.theme === t.key ? "active" : ""}`}
-                disabled={!isOwner}
-                onClick={() => updateSheet({ theme: t.key })}
-              >
-                {t.label}
-              </button>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {members.map((m) => (
+              <span key={m.user_id} className="tag">
+                <span
+                  className="dot"
+                  style={{ background: `rgb(var(--p${m.color_idx}))` }}
+                />
+                {m.nickname}
+                {m.user_id === sheet.owner_id && (
+                  <span className="muted text-xs">(방장)</span>
+                )}
+                {isOwner && m.user_id !== me && (
+                  <button
+                    onClick={() => kickMember(m.user_id, m.nickname)}
+                    className="btn-sm btn-danger"
+                  >
+                    내보내기
+                  </button>
+                )}
+              </span>
             ))}
           </div>
-        </div>
 
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <span className="muted text-sm">불가 색상</span>
-          {PALETTES.map((k) => (
-            <button
-              key={k}
-              data-pal={k}
-              className={`pal-btn ${sheet.palette === k ? "active" : ""}`}
-              disabled={!isOwner}
-              onClick={() => updateSheet({ palette: k })}
-            >
-              <span className="pal-n">{k}</span>
-              <span className="pal-sws">
-                {[1, 2, 3, 4, 5, 6].map((n) => (
-                  <span key={n} />
-                ))}
-              </span>
-            </button>
-          ))}
-        </div>
-        {!isOwner && (
-          <p className="muted mt-1 text-xs">
-            테마와 불가 색상은 방장만 바꿀 수 있어요.
-          </p>
-        )}
+          <div className="ctl">
+            <span className="ctl-label">sheet theme</span>
+            <div className="seg">
+              {THEMES.map((t) => (
+                <button
+                  key={t.key}
+                  title={t.label}
+                  className={sheet.theme === t.key ? "active" : ""}
+                  disabled={!isOwner}
+                  onClick={() => updateSheet({ theme: t.key })}
+                >
+                  {THEME_LETTER[t.key]}
+                </button>
+              ))}
+            </div>
+          </div>
 
-        {pageMsg && <p className="msg-err mt-2">{pageMsg}</p>}
+          <div className="ctl">
+            <span className="ctl-label">block color</span>
+            <div className="seg">
+              {PALETTES.map((k) => (
+                <button
+                  key={k}
+                  title={PALETTE_NAMES[k - 1]}
+                  className={sheet.palette === k ? "active" : ""}
+                  disabled={!isOwner}
+                  onClick={() => updateSheet({ palette: k })}
+                >
+                  {k}
+                </button>
+              ))}
+            </div>
+          </div>
+          {!isOwner && (
+            <p className="muted mt-1 text-xs">
+              테마와 블록 색상은 방장만 바꿀 수 있어요.
+            </p>
+          )}
 
-        <ImportPanel sheetId={id} me={me} onDone={loadMonth} />
-      </section>
+          {pageMsg && <p className="msg-err mt-2">{pageMsg}</p>}
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_20rem]">
+          <ImportPanel sheetId={id} me={me} onDone={loadMonth} />
+        </section>
+
         {/* 달력 */}
-        <section className="card">
+        <section className="card area-cal">
           <div className="mb-3 flex items-center justify-between">
             <button className="icon-btn" onClick={() => moveMonth(-1)}>
               ◀
@@ -633,12 +627,6 @@ export default function SheetPage() {
                     const colStyle = {
                       gridColumn: `${b.col + 1} / span ${b.span}`,
                     };
-                    if (b.kind === "label")
-                      return (
-                        <div key={b.key} className="bar-label" style={colStyle}>
-                          종일 불가
-                        </div>
-                      );
                     if (b.kind === "dots")
                       return (
                         <div key={b.key} className="bar-dots" style={colStyle}>
@@ -692,8 +680,18 @@ export default function SheetPage() {
             ))}
           </div>
 
+        </section>
+
+        {/* 내 일정 입력 */}
+        <section className="card area-day">
+          <h2 className="card-title">내 일정</h2>
+          {!selectedDay && (
+            <p className="muted mt-1 text-sm">
+              달력에서 날짜를 누르면 여기서 불가능한 시간을 입력할 수 있어요.
+            </p>
+          )}
           {selectedDay && (
-            <div id="day-panel" className="panel mt-4">
+            <div id="day-panel">
               <h3 className="font-bold">{selectedDay}</h3>
 
               {selectedBlocked && (
@@ -747,7 +745,8 @@ export default function SheetPage() {
         </section>
 
         {/* 메모 */}
-        <aside className="flex flex-col gap-4">
+        <aside className="area-memo">
+        <>
           <section className="card">
             <h2 className="card-title">{month + 1}월 공용 메모</h2>
             <p className="muted text-xs">참여한 모두가 보고 고칠 수 있어요.</p>
@@ -797,6 +796,7 @@ export default function SheetPage() {
               </ul>
             )}
           </section>
+        </>
         </aside>
       </div>
     </Shell>

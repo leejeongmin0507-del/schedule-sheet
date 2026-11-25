@@ -20,8 +20,8 @@ body[data-theme="soft"] {
   --danger: #c2263f;
   --danger-soft: #ffdce1;
   --gray-fill: rgba(60, 64, 72, 0.16);
-  --fa: 0.42;
-  --ca: 0.7;
+  --fa: 0.26;
+  --ca: 0.5;
   --r: 20px;
   --rc: 14px;
   color-scheme: light;
@@ -86,46 +86,82 @@ body[data-theme="dark"] {
   --danger: #ff8590;
   --danger-soft: #5c3b42;
   --gray-fill: rgba(255, 255, 255, 0.14);
-  --fa: 0.5;
-  --ca: 0.78;
+  --fa: 0.34;
+  --ca: 0.6;
   --r: 22px;
   --rc: 14px;
   color-scheme: dark;
 }
 
-/* ===== 불가 색상 팔레트 (참여자 1~6번 색, R G B) ===== */
+/* ===== 블록 색상 팔레트 (참여자 1~6번 색, R G B) ===== */
+/* 1 powerful */
 :root,
 [data-pal="1"] {
-  --p1: 242 107 91;
-  --p2: 31 166 160;
-  --p3: 242 182 50;
-  --p4: 59 111 216;
-  --p5: 165 94 201;
-  --p6: 107 176 74;
+  --p1: 250 216 57;
+  --p2: 50 64 199;
+  --p3: 255 56 36;
+  --p4: 31 181 160;
+  --p5: 255 149 49;
+  --p6: 138 58 216;
 }
+/* 2 futuristic */
 [data-pal="2"] {
-  --p1: 245 130 42;
-  --p2: 47 91 234;
-  --p3: 224 69 123;
-  --p4: 47 191 143;
-  --p5: 242 207 58;
-  --p6: 123 82 214;
+  --p1: 62 0 255;
+  --p2: 95 217 168;
+  --p3: 174 0 251;
+  --p4: 0 184 255;
+  --p5: 255 61 154;
+  --p6: 23 0 85;
 }
+/* 3 modern */
 [data-pal="3"] {
-  --p1: 30 158 106;
-  --p2: 217 168 38;
-  --p3: 184 58 90;
-  --p4: 62 160 224;
-  --p5: 217 102 58;
-  --p6: 154 123 224;
+  --p1: 20 33 61;
+  --p2: 252 163 17;
+  --p3: 42 157 143;
+  --p4: 217 83 79;
+  --p5: 107 127 166;
+  --p6: 0 0 0;
 }
+/* 4 popular */
 [data-pal="4"] {
-  --p1: 238 143 166;
-  --p2: 92 127 163;
-  --p3: 134 176 138;
-  --p4: 235 203 107;
-  --p5: 169 152 214;
-  --p6: 224 142 106;
+  --p1: 0 173 181;
+  --p2: 242 166 90;
+  --p3: 124 110 224;
+  --p4: 232 96 122;
+  --p5: 127 176 105;
+  --p6: 57 62 70;
+}
+/* 5 vintage */
+[data-pal="5"] {
+  --p1: 130 0 0;
+  --p2: 78 108 80;
+  --p3: 201 138 43;
+  --p4: 61 106 138;
+  --p5: 18 20 32;
+  --p6: 88 81 35;
+}
+/* 6 무채색: 명도로만 구분 (색이 옅어 보이지 않게 불투명도를 조금 높임) */
+body[data-pal="6"] {
+  --p1: 26 26 26;
+  --p2: 140 140 140;
+  --p3: 68 68 68;
+  --p4: 176 176 176;
+  --p5: 102 102 102;
+  --p6: 208 208 208;
+  --fa: 0.3;
+  --ca: 0.55;
+}
+/* 다크 테마에서는 어두운 칸 색을 밝은 쪽으로 */
+body[data-theme="dark"][data-pal="2"] { --p6: 106 79 216; }
+body[data-theme="dark"][data-pal="3"] { --p1: 107 134 201; --p6: 189 189 189; }
+body[data-theme="dark"][data-pal="4"] { --p6: 138 147 163; }
+body[data-theme="dark"][data-pal="5"] {
+  --p1: 224 90 90; --p2: 111 160 115; --p5: 138 147 176; --p6: 168 154 74;
+}
+body[data-theme="dark"][data-pal="6"] {
+  --p1: 240 240 240; --p2: 120 120 120; --p3: 196 196 196;
+  --p4: 90 90 90; --p5: 160 160 160; --p6: 60 60 60;
+  --fa: 0.4; --ca: 0.65;
 }
 
 body {
@@ -419,54 +455,42 @@ button.on:hover:not(:disabled) {
   box-shadow: 0 1px 3px rgba(20, 24, 40, 0.15);
 }
 
-/* ===== 불가 색상 팔레트 선택 ===== */
-.pal-btn {
-  display: inline-flex;
+/* ===== 시트 테마 / 블록 색상 선택 (a b c d · 1 2 3 ...) ===== */
+.ctl {
+  display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 5px 10px;
-  border-radius: 12px;
+  gap: 10px;
+  margin-top: 10px;
 }
-.pal-btn:disabled {
-  background: var(--card);
-  color: var(--ink);
-  cursor: default;
+.ctl-label {
+  min-width: 84px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
 }
-.pal-btn.active,
-.pal-btn.active:disabled {
-  outline: 2px solid var(--ink);
-  outline-offset: 1px;
-}
-.pal-n {
-  font-weight: 800;
-}
-.pal-sws {
+.seg {
   display: inline-flex;
-  gap: 3px;
+  gap: 4px;
 }
-.pal-sws span {
-  display: inline-block;
-  width: 14px;
-  height: 14px;
-  border-radius: 4px;
+.seg button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 700;
 }
-.pal-sws span:nth-child(1) {
-  background: rgb(var(--p1));
+.seg button.active,
+.seg button.active:disabled {
+  background: var(--ink);
+  color: var(--card);
+  border-color: var(--ink);
 }
-.pal-sws span:nth-child(2) {
-  background: rgb(var(--p2));
-}
-.pal-sws span:nth-child(3) {
-  background: rgb(var(--p3));
-}
-.pal-sws span:nth-child(4) {
-  background: rgb(var(--p4));
-}
-.pal-sws span:nth-child(5) {
-  background: rgb(var(--p5));
-}
-.pal-sws span:nth-child(6) {
-  background: rgb(var(--p6));
+.seg button:disabled:not(.active) {
+  background: var(--card);
+  color: var(--muted);
 }
 
 /* ===== 입력칸 ===== */
@@ -545,7 +569,9 @@ input[type="checkbox"] {
   row-gap: var(--lane-gap);
 }
 .cal-cell {
-  display: block;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
   width: 100%;
   height: var(--cell-h);
   padding: 6px;
@@ -567,6 +593,7 @@ input[type="checkbox"] {
 .day-num {
   font-size: 13px;
   font-weight: 700;
+  line-height: 1;
 }
 /* 하루종일 불가: 칸을 꽉 채우고 날짜가 이어지면 칸 사이도 지나가요 */
 .bar-full {
@@ -575,16 +602,6 @@ input[type="checkbox"] {
 }
 .bar-gray {
   background-color: var(--gray-fill);
-}
-.bar-label {
-  grid-row: 1 / 6;
-  display: grid;
-  place-items: center;
-  font-size: 17px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  color: var(--ink);
-  text-shadow: 0 0 8px var(--card), 0 0 3px var(--card);
 }
 /* 새벽 / 낮 / 밤 불가 칩 */
 .bar-chip {
@@ -615,6 +632,44 @@ input[type="checkbox"] {
   height: 8px;
   border-radius: 999px;
   box-shadow: 0 0 0 1.5px var(--card);
+}
+
+
+/* ===== 시트 화면 배치 ===== */
+.sheet-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.area-info { order: 1; }
+.area-cal  { order: 2; }
+.area-day  { order: 3; }
+.area-memo { order: 4; display: flex; flex-direction: column; gap: 16px; }
+.sheet-title {
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+@media (min-width: 1100px) {
+  .app { max-width: 1480px; }
+  .sheet-grid {
+    grid-template-columns: 270px minmax(0, 1fr) 250px;
+    grid-template-areas:
+      "info cal memo"
+      "day  cal memo";
+    grid-template-rows: auto 1fr;
+    align-items: start;
+  }
+  .area-info { grid-area: info; }
+  .area-cal  { grid-area: cal; }
+  .area-day  { grid-area: day; }
+  .area-memo { grid-area: memo; }
+  .cal {
+    --cell-h: 104px;
+    --day-row: 22px;
+    --lane-h: 20px;
+    --lane-gap: 3px;
+  }
 }
 
 /* ===== 모바일 ===== */
@@ -674,9 +729,6 @@ input[type="checkbox"] {
   }
   .bar-full {
     border-radius: 10px;
-  }
-  .bar-label {
-    font-size: 11px;
   }
   .bar-chip {
     margin: 0 2px;
