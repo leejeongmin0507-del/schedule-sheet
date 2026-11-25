@@ -507,6 +507,8 @@ export default function SheetPage() {
             ))}
           </div>
 
+          {isOwner && (
+            <>
           <div className="ctl">
             <span className="ctl-label">sheet theme</span>
             <div className="seg">
@@ -540,10 +542,7 @@ export default function SheetPage() {
               ))}
             </div>
           </div>
-          {!isOwner && (
-            <p className="muted mt-1 text-xs">
-              테마와 블록 색상은 방장만 바꿀 수 있어요.
-            </p>
+            </>
           )}
 
           {pageMsg && <p className="msg-err mt-2">{pageMsg}</p>}
@@ -670,10 +669,6 @@ export default function SheetPage() {
             ))}
           </div>
 
-          <p className="muted mt-3 text-xs">
-            칸 전체 색 = 종일 불가 · 칸 안 막대는 위에서부터 새벽 / 낮 / 밤 불가 ·
-            작은 점 = 불가인 사람 (날짜에 마우스를 올리면 자세히 나와요)
-          </p>
         </section>
 
         {/* 내 일정 입력 */}
@@ -743,9 +738,6 @@ export default function SheetPage() {
               <h2 className="card-title">{month + 1}월 메모</h2>
               <span className="muted text-xs">{personalMsg}</span>
             </div>
-            <p className="muted mt-1 text-xs">
-              내 칸만 고칠 수 있고, 칸 밖을 누르면 자동 저장돼요.
-            </p>
             <ul className="mt-3 flex flex-col gap-3">
               {members.map((m) => {
                 const mine = m.user_id === me;
