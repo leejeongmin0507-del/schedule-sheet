@@ -42,7 +42,6 @@ type Bar = {
   row?: number;
   user?: string;
   users?: string[];
-  text?: string;
 };
 
 const THEMES: { key: Theme; label: string }[] = [
@@ -89,8 +88,6 @@ export default function SheetPage() {
   const [myMemo, setMyMemo] = useState("");
   const [dayMsg, setDayMsg] = useState("");
 
-  const [sharedNote, setSharedNote] = useState("");
-  const [sharedMsg, setSharedMsg] = useState("");
   const [personalNote, setPersonalNote] = useState("");
   const [personalMsg, setPersonalMsg] = useState("");
   const [otherNotes, setOtherNotes] = useState<Note[]>([]);
@@ -148,15 +145,6 @@ export default function SheetPage() {
       .gte("day", start)
       .lt("day", next);
     setEntries((data as Entry[]) ?? []);
-
-    const { data: shared } = await supabase
-      .from("month_notes")
-      .select("content")
-      .eq("sheet_id", id)
-      .eq("month", monthKey)
-      .maybeSingle();
-    setSharedNote(shared?.content ?? "");
-    setSharedMsg("");
 
     const { data: personal } = await supabase
       .from("month_notes_personal")
@@ -293,7 +281,6 @@ export default function SheetPage() {
               span,
               row: li + 2,
               user: u,
-              text: blockText(lane),
             })
         )
       )
@@ -372,16 +359,6 @@ export default function SheetPage() {
     loadMonth();
   }
 
-  async function saveShared() {
-    const { error } = await supabase
-      .from("month_notes")
-      .upsert(
-        { sheet_id: id, month: monthKey, content: sharedNote },
-        { onConflict: "sheet_id,month" }
-      );
-    setSharedMsg(error ? error.message : "저장했어요!");
-  }
-
   async function savePersonal() {
     const { error } = await supabase
       .from("month_notes_personal")
@@ -389,7 +366,23 @@ export default function SheetPage() {
         { sheet_id: id, user_id: me, month: monthKey, content: personalNote },
         { onConflict: "sheet_id,user_id,month" }
       );
-    setPersonalMsg(error ? error.message : "저장했어요!");
+    setPersonalMsg(error ? error.message : "저장됨");
+  }
+
+  async function deleteDay() {
+    if (!selectedDay) return;
+    setDayMsg("");
+    const { error } = await supabase
+      .from("unavailable")
+      .delete()
+      .eq("sheet_id", id)
+      .eq("user_id", me)
+      .eq("day", selectedDay);
+    if (error) return setDayMsg(error.message);
+    setMySlots([]);
+    setMyMemo("");
+    setDayMsg("일정을 삭제했어요.");
+    loadMonth();
   }
 
   async function kickMember(userId: string, nickname: string) {
@@ -466,8 +459,6 @@ export default function SheetPage() {
   for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
 
   const selectedGroups = selectedDay ? groupsOf(selectedDay) : [];
-  const selectedBlocked = selectedDay ? dayInfo(selectedDay).blocked : false;
-  const area = "mt-2 h-28 w-full";
 
   return (
     <Shell>
@@ -671,7 +662,6 @@ export default function SheetPage() {
                           backgroundColor: `rgb(var(--p${idx}) / var(--ca))`,
                         }}
                       >
-                        {b.text}
                       </div>
                     );
                   })}
@@ -680,11 +670,22 @@ export default function SheetPage() {
             ))}
           </div>
 
+          <p className="muted mt-3 text-xs">
+            칸 전체 색 = 종일 불가 · 칸 안 막대는 위에서부터 새벽 / 낮 / 밤 불가 ·
+            작은 점 = 불가인 사람 (날짜에 마우스를 올리면 자세히 나와요)
+          </p>
         </section>
 
         {/* 내 일정 입력 */}
         <section className="card area-day">
-          <h2 className="card-title">내 일정</h2>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="card-title">내 일정</h2>
+            {selectedDay && (
+              <button className="btn-sm btn-danger" onClick={deleteDay}>
+                일정 삭제
+              </button>
+            )}
+          </div>
           {!selectedDay && (
             <p className="muted mt-1 text-sm">
               달력에서 날짜를 누르면 여기서 불가능한 시간을 입력할 수 있어요.
@@ -693,12 +694,6 @@ export default function SheetPage() {
           {selectedDay && (
             <div id="day-panel">
               <h3 className="font-bold">{selectedDay}</h3>
-
-              {selectedBlocked && (
-                <p className="msg-err mt-1">
-                  이 날은 종일 불가예요. 세션을 잡을 수 없어요.
-                </p>
-              )}
 
               {selectedGroups.length > 0 && (
                 <ul className="muted mt-2 text-sm">
@@ -737,66 +732,50 @@ export default function SheetPage() {
                 </button>
                 <span className="muted text-sm">{dayMsg}</span>
               </div>
-              <p className="muted mt-2 text-xs">
-                아무것도 선택하지 않고 저장하면 이 날짜의 내 불가 표시가 지워져요.
-              </p>
             </div>
           )}
         </section>
 
-        {/* 메모 */}
+        {/* 메모: 시트 목록 순서대로, 내 칸만 수정 가능 */}
         <aside className="area-memo">
-        <>
           <section className="card">
-            <h2 className="card-title">{month + 1}월 공용 메모</h2>
-            <p className="muted text-xs">참여한 모두가 보고 고칠 수 있어요.</p>
-            <textarea
-              className={area}
-              placeholder="모두에게 공유할 메모"
-              value={sharedNote}
-              onChange={(e) => setSharedNote(e.target.value)}
-            />
-            <div className="mt-2 flex items-center gap-3">
-              <button onClick={saveShared}>저장</button>
-              <span className="muted text-sm">{sharedMsg}</span>
+            <div className="flex items-center justify-between">
+              <h2 className="card-title">{month + 1}월 메모</h2>
+              <span className="muted text-xs">{personalMsg}</span>
             </div>
-          </section>
-
-          <section className="card">
-            <h2 className="card-title">{month + 1}월 내 메모</h2>
-            <p className="muted text-xs">
-              모두가 볼 수 있지만, 고칠 수 있는 건 나뿐이에요.
+            <p className="muted mt-1 text-xs">
+              내 칸만 고칠 수 있고, 칸 밖을 누르면 자동 저장돼요.
             </p>
-            <textarea
-              className={area}
-              placeholder="내 메모"
-              value={personalNote}
-              onChange={(e) => setPersonalNote(e.target.value)}
-            />
-            <div className="mt-2 flex items-center gap-3">
-              <button onClick={savePersonal}>저장</button>
-              <span className="muted text-sm">{personalMsg}</span>
-            </div>
-          </section>
-
-          <section className="card">
-            <h2 className="card-title">{month + 1}월 다른 사람 메모</h2>
-            {otherNotes.length === 0 ? (
-              <p className="muted mt-1 text-sm">아직 메모를 쓴 사람이 없어요.</p>
-            ) : (
-              <ul className="mt-2 flex flex-col gap-2">
-                {otherNotes.map((n) => (
-                  <li key={n.user_id} className="note">
-                    <div className="font-bold">{nick[n.user_id] ?? "?"}</div>
-                    <div className="muted whitespace-pre-wrap text-sm">
-                      {n.content}
+            <ul className="mt-3 flex flex-col gap-3">
+              {members.map((m) => {
+                const mine = m.user_id === me;
+                const text = mine
+                  ? personalNote
+                  : (otherNotes.find((n) => n.user_id === m.user_id)?.content ?? "");
+                return (
+                  <li key={m.user_id}>
+                    <div className="mb-1 flex items-center gap-2 text-sm font-bold">
+                      <span
+                        className="dot"
+                        style={{ background: `rgb(var(--p${m.color_idx}))` }}
+                      />
+                      {m.nickname}
                     </div>
+                    <textarea
+                      className={`memo-box ${mine ? "mine" : ""}`}
+                      readOnly={!mine}
+                      placeholder={mine ? "내 메모" : ""}
+                      value={text}
+                      onChange={
+                        mine ? (e) => setPersonalNote(e.target.value) : undefined
+                      }
+                      onBlur={mine ? savePersonal : undefined}
+                    />
                   </li>
-                ))}
-              </ul>
-            )}
+                );
+              })}
+            </ul>
           </section>
-        </>
         </aside>
       </div>
     </Shell>

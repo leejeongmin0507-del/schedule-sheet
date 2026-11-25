@@ -21,9 +21,9 @@ body[data-theme="soft"] {
   --danger-soft: #ffdce1;
   --gray-fill: rgba(60, 64, 72, 0.16);
   --fa: 0.26;
-  --ca: 0.5;
-  --r: 20px;
-  --rc: 14px;
+  --ca: 0.85;
+  --r: 8px;
+  --rc: 6px;
   color-scheme: light;
 }
 body[data-theme="mono"] {
@@ -44,8 +44,8 @@ body[data-theme="mono"] {
   --danger: #b3261e;
   --danger-soft: #e8d0cf;
   --gray-fill: rgba(0, 0, 0, 0.16);
-  --r: 10px;
-  --rc: 8px;
+  --r: 8px;
+  --rc: 6px;
 }
 body[data-theme="beige"] {
   --page: #d9d7cc;
@@ -65,8 +65,8 @@ body[data-theme="beige"] {
   --danger: #b8442a;
   --danger-soft: #f7d8cf;
   --gray-fill: rgba(40, 36, 20, 0.16);
-  --r: 26px;
-  --rc: 18px;
+  --r: 8px;
+  --rc: 6px;
 }
 body[data-theme="dark"] {
   --page: #2a2c31;
@@ -87,9 +87,9 @@ body[data-theme="dark"] {
   --danger-soft: #5c3b42;
   --gray-fill: rgba(255, 255, 255, 0.14);
   --fa: 0.34;
-  --ca: 0.6;
-  --r: 22px;
-  --rc: 14px;
+  --ca: 0.85;
+  --r: 8px;
+  --rc: 6px;
   color-scheme: dark;
 }
 
@@ -149,7 +149,7 @@ body[data-pal="6"] {
   --p5: 102 102 102;
   --p6: 208 208 208;
   --fa: 0.3;
-  --ca: 0.55;
+  --ca: 0.85;
 }
 /* 다크 테마에서는 어두운 칸 색을 밝은 쪽으로 */
 body[data-theme="dark"][data-pal="2"] { --p6: 106 79 216; }
@@ -161,7 +161,7 @@ body[data-theme="dark"][data-pal="5"] {
 body[data-theme="dark"][data-pal="6"] {
   --p1: 240 240 240; --p2: 120 120 120; --p3: 196 196 196;
   --p4: 90 90 90; --p5: 160 160 160; --p6: 60 60 60;
-  --fa: 0.4; --ca: 0.65;
+  --fa: 0.4; --ca: 0.85;
 }
 
 body {
@@ -457,19 +457,18 @@ button.on:hover:not(:disabled) {
 
 /* ===== 시트 테마 / 블록 색상 선택 (a b c d · 1 2 3 ...) ===== */
 .ctl {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 10px;
+  margin-top: 12px;
 }
 .ctl-label {
-  min-width: 84px;
+  display: block;
+  margin-bottom: 4px;
   font-size: 12px;
   font-weight: 700;
   color: var(--muted);
 }
 .seg {
-  display: inline-flex;
+  display: flex;
+  flex-wrap: wrap;
   gap: 4px;
 }
 .seg button {
@@ -605,18 +604,11 @@ input[type="checkbox"] {
 }
 /* 새벽 / 낮 / 밤 불가 칩 */
 .bar-chip {
-  display: flex;
-  align-items: center;
+  align-self: center;
   min-width: 0;
-  margin: 0 4px;
-  padding: 0 7px;
-  overflow: hidden;
-  border-radius: 7px;
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1;
-  white-space: nowrap;
-  color: var(--ink);
+  height: 9px;
+  margin: 0 5px;
+  border-radius: 999px;
 }
 /* 그날 불가인 사람들 색 점 */
 .bar-dots {
@@ -718,7 +710,7 @@ input[type="checkbox"] {
   }
   .cal-cell {
     padding: 3px;
-    border-radius: 10px;
+    border-radius: 6px;
   }
   .cal-cell.selected,
   .cal-cell.selected:hover:not(:disabled) {
@@ -728,13 +720,11 @@ input[type="checkbox"] {
     font-size: 12px;
   }
   .bar-full {
-    border-radius: 10px;
+    border-radius: 6px;
   }
   .bar-chip {
-    margin: 0 2px;
-    padding: 0 3px;
-    border-radius: 5px;
-    font-size: 9px;
+    height: 7px;
+    margin: 0 3px;
   }
   .bar-dots {
     margin: 0 0 4px 4px;
@@ -743,4 +733,19 @@ input[type="checkbox"] {
     width: 6px;
     height: 6px;
   }
+}
+/* ===== 메모 칸 ===== */
+.memo-box {
+  display: block;
+  width: 100%;
+  height: 84px;
+  resize: vertical;
+}
+.memo-box:not(.mine) {
+  background: var(--surface);
+  cursor: default;
+}
+.memo-box:not(.mine):focus {
+  outline: none;
+  background: var(--surface);
 }
