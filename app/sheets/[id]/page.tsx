@@ -7,12 +7,17 @@ import { supabase } from "@/lib/supabase";
 import Shell from "@/components/Shell";
 import ImportPanel from "./ImportPanel";
 
-// true로 바꾸면 달력 칸에도 이름이 바로 보여요 (false면 커서를 올려야 보여요)
-const SHOW_NAMES_IN_CELL = false;
-
 type Slot = "dawn" | "day" | "night" | "allday";
-type Sheet = { name: string; code: string; max_members: number; owner_id: string };
-type Member = { user_id: string; nickname: string };
+type Lane = "dawn" | "day" | "night";
+type Theme = "soft" | "mono" | "beige";
+type Sheet = {
+  name: string;
+  code: string;
+  max_members: number;
+  owner_id: string;
+  theme: Theme;
+};
+type Member = { user_id: string; nickname: string; color_idx: number };
 type Entry = {
   id: string;
   user_id: string;
@@ -21,14 +26,28 @@ type Entry = {
   memo: string | null;
 };
 type Note = { user_id: string; content: string };
+type Bar = {
+  key: string;
+  col: number;
+  span: number;
+  row: number;
+  kind: "all" | "slot";
+  users: string[];
+  label: string;
+};
 
+const THEMES: { key: Theme; label: string }[] = [
+  { key: "soft", label: "소프트 블루" },
+  { key: "mono", label: "그레이 모노" },
+  { key: "beige", label: "웜 베이지" },
+];
 const SLOTS: { key: Slot; label: string; short: string }[] = [
   { key: "dawn", label: "새벽", short: "새벽" },
   { key: "day", label: "낮", short: "낮" },
   { key: "night", label: "밤", short: "밤" },
   { key: "allday", label: "하루종일 불가", short: "종일" },
 ];
-const THREE: Slot[] = ["dawn", "day", "night"];
+const LANES: Lane[] = ["dawn", "day", "night"];
 const GROUP_ORDER: Slot[] = ["allday", "dawn", "day", "night"];
 const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
 
@@ -36,6 +55,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
 const ymd = (y: number, m: number, d: number) => `${y}-${pad(m + 1)}-${pad(d)}`;
 const slotShort = (s: Slot) => SLOTS.find((x) => x.key === s)?.short ?? "";
 const blockText = (s: Slot) => `${slotShort(s)} 불가`;
+const uniq = (a: string[]) => Array.from(new Set(a));
 
 export default function SheetPage() {
   const { id } = useParams<{ id: string }>();
@@ -65,12 +85,21 @@ export default function SheetPage() {
 
   const monthKey = `${year}-${pad(month + 1)}`;
 
+  // 시트 테마를 화면 전체에 입히기 (시트 화면을 벗어나면 기본 테마로 복귀)
+  useEffect(() => {
+    document.body.dataset.theme = sheet?.theme ?? "soft";
+    return () => {
+      delete document.body.dataset.theme;
+    };
+  }, [sheet?.theme]);
+
   const loadMembers = useCallback(async () => {
     const { data: m } = await supabase
       .from("members")
-      .select("user_id, nickname")
-      .eq("sheet_id", id);
-    setMembers(m ?? []);
+      .select("user_id, nickname, color_idx")
+      .eq("sheet_id", id)
+      .order("joined_at");
+    setMembers((m as Member[]) ?? []);
   }, [id]);
 
   useEffect(() => {
@@ -81,11 +110,11 @@ export default function SheetPage() {
 
       const { data, error } = await supabase
         .from("sheets")
-        .select("name, code, max_members, owner_id")
+        .select("name, code, max_members, owner_id, theme")
         .eq("id", id)
         .single();
       if (error || !data) return setError("시트를 찾을 수 없어요.");
-      setSheet(data);
+      setSheet(data as Sheet);
       await loadMembers();
     }
     init();
@@ -136,32 +165,137 @@ export default function SheetPage() {
     return map;
   }, [members]);
 
+  const colorOf = useMemo(() => {
+    const map: Record<string, number> = {};
+    members.forEach((m) => (map[m.user_id] = m.color_idx));
+    return map;
+  }, [members]);
+
   const byDay = useMemo(() => {
     const map: Record<string, Entry[]> = {};
     entries.forEach((e) => (map[e.day] = [...(map[e.day] ?? []), e]));
     return map;
   }, [entries]);
 
-  // 누구 한 명이라도 종일 불가이거나, 새벽·낮·밤이 각각 누군가에게 불가능하면 종일 불가
-  function isDayBlocked(day: string) {
-    const list = byDay[day] ?? [];
-    if (list.some((e) => e.slot === "allday")) return true;
-    return THREE.every((s) => list.some((e) => e.slot === s));
+  // 색 번호 순서로 정렬 (줄무늬 순서를 항상 같게)
+  function byColor(users: string[]) {
+    return [...users].sort((a, b) => (colorOf[a] ?? 9) - (colorOf[b] ?? 9));
   }
 
-  // 시간대별로 누가 불가능한지 묶기
+  // 하루 단위 정보: 종일 불가 여부와 시간대별 불가 인원
+  function dayInfo(day: string) {
+    const list = byDay[day] ?? [];
+    const all = byColor(
+      uniq(list.filter((e) => e.slot === "allday").map((e) => e.user_id))
+    );
+    const slots: Record<Lane, string[]> = {
+      dawn: byColor(uniq(list.filter((e) => e.slot === "dawn").map((e) => e.user_id))),
+      day: byColor(uniq(list.filter((e) => e.slot === "day").map((e) => e.user_id))),
+      night: byColor(uniq(list.filter((e) => e.slot === "night").map((e) => e.user_id))),
+    };
+    // 누구 한 명이라도 종일 불가이거나, 새벽·낮·밤이 각각 누군가에게 불가능하면 종일 불가
+    const blocked = all.length > 0 || LANES.every((l) => slots[l].length > 0);
+    const blockUsers =
+      all.length > 0 ? all : byColor(uniq(list.map((e) => e.user_id)));
+    return { blocked, blockUsers, slots };
+  }
+
+  // 시간대별로 누가 불가능한지 묶기 (말풍선, 상세 칸용)
   function groupsOf(day: string) {
     const list = byDay[day] ?? [];
     return GROUP_ORDER.map((slot) => {
       const rows = list.filter((e) => e.slot === slot);
       return {
         slot,
-        names: rows.map((e) => nick[e.user_id] ?? "?"),
         detail: rows.map(
           (e) => `${nick[e.user_id] ?? "?"}${e.memo ? ` (${e.memo})` : ""}`
         ),
       };
-    }).filter((g) => g.names.length > 0);
+    }).filter((g) => g.detail.length > 0);
+  }
+
+  // 한 주(7칸)에서 이어지는 날짜를 하나의 막대로 묶기
+  function weekBars(week: (number | null)[]): Bar[] {
+    const infos = week.map((d) =>
+      d === null ? null : dayInfo(ymd(year, month, d))
+    );
+    const bars: Bar[] = [];
+
+    // 종일 불가 블록
+    let c = 0;
+    while (c < 7) {
+      const inf = infos[c];
+      if (inf && inf.blocked) {
+        const key = inf.blockUsers.join(",");
+        let end = c;
+        while (end + 1 < 7) {
+          const nx = infos[end + 1];
+          if (nx && nx.blocked && nx.blockUsers.join(",") === key) end++;
+          else break;
+        }
+        bars.push({
+          key: `all-${c}`,
+          col: c,
+          span: end - c + 1,
+          row: 2,
+          kind: "all",
+          users: inf.blockUsers,
+          label: "종일 불가",
+        });
+        c = end + 1;
+      } else c++;
+    }
+
+    // 새벽 / 낮 / 밤 불가 막대
+    LANES.forEach((lane, li) => {
+      let c2 = 0;
+      while (c2 < 7) {
+        const inf = infos[c2];
+        if (inf && !inf.blocked && inf.slots[lane].length > 0) {
+          const key = inf.slots[lane].join(",");
+          let end = c2;
+          while (end + 1 < 7) {
+            const nx = infos[end + 1];
+            if (nx && !nx.blocked && nx.slots[lane].join(",") === key) end++;
+            else break;
+          }
+          bars.push({
+            key: `${lane}-${c2}`,
+            col: c2,
+            span: end - c2 + 1,
+            row: li + 2,
+            kind: "slot",
+            users: inf.slots[lane],
+            label: blockText(lane),
+          });
+          c2 = end + 1;
+        } else c2++;
+      }
+    });
+    return bars;
+  }
+
+  // 막대 색: 한 명이면 그 사람 색, 여러 명이면 줄무늬
+  function barStyle(b: Bar): React.CSSProperties {
+    const idxs = b.users.map((u) => colorOf[u] ?? 1);
+    const n = idxs.length;
+    const grad =
+      n === 1
+        ? `linear-gradient(var(--m${idxs[0]}-bg), var(--m${idxs[0]}-bg))`
+        : `linear-gradient(90deg, ${idxs
+            .map(
+              (ix, k) =>
+                `var(--m${ix}-bg) ${(k * 100) / n}% ${((k + 1) * 100) / n}%`
+            )
+            .join(", ")})`;
+    const hatch =
+      "repeating-linear-gradient(45deg, rgba(255,255,255,0.55) 0 5px, transparent 5px 10px)";
+    return {
+      gridColumn: `${b.col + 1} / span ${b.span}`,
+      gridRow: b.kind === "all" ? "2 / 5" : String(b.row),
+      backgroundImage: b.kind === "all" ? `${hatch}, ${grad}` : grad,
+      color: n === 1 ? `var(--m${idxs[0]}-fg)` : "var(--ink)",
+    };
   }
 
   function moveMonth(delta: number) {
@@ -259,6 +393,38 @@ export default function SheetPage() {
     loadMonth();
   }
 
+  async function changeTheme(t: Theme) {
+    if (!sheet || t === sheet.theme) return;
+    setPageMsg("");
+    const { data, error } = await supabase
+      .from("sheets")
+      .update({ theme: t })
+      .eq("id", id)
+      .select("theme");
+    if (error) return setPageMsg(error.message);
+    if (!data || data.length === 0)
+      return setPageMsg("테마는 시트를 만든 사람만 바꿀 수 있어요.");
+    setSheet({ ...sheet, theme: t });
+  }
+
+  async function leaveSheet() {
+    if (!sheet) return;
+    const owner = sheet.owner_id === me;
+    const extra = owner
+      ? members.length > 1
+        ? "방장 자리는 가장 먼저 들어온 참여자에게 넘어가요.\n"
+        : "혼자 남은 시트라서 나가면 시트가 삭제돼요.\n"
+      : "";
+    const ok = window.confirm(
+      `"${sheet.name}" 시트에서 나갈까요?\n\n${extra}내가 입력한 불가 날짜와 메모는 모두 삭제돼요.`
+    );
+    if (!ok) return;
+    setPageMsg("");
+    const { error } = await supabase.rpc("leave_sheet", { p_sheet: id });
+    if (error) return setPageMsg(error.message);
+    router.replace("/sheets");
+  }
+
   if (error)
     return (
       <Shell>
@@ -279,19 +445,30 @@ export default function SheetPage() {
     ...Array(firstWeekday).fill(null),
     ...Array.from({ length: daysInMonth }, (_, i) => i + 1),
   ];
+  while (cells.length % 7 !== 0) cells.push(null);
+  const weeks: (number | null)[][] = [];
+  for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
 
   const selectedGroups = selectedDay ? groupsOf(selectedDay) : [];
-  const selectedBlocked = selectedDay ? isDayBlocked(selectedDay) : false;
+  const selectedBlocked = selectedDay ? dayInfo(selectedDay).blocked : false;
   const area = "mt-2 h-28 w-full";
 
   return (
     <Shell>
       {/* 시트 정보 */}
       <section className="card">
-        <Link href="/sheets" className="muted text-sm">
-          ← 내 시트 목록
-        </Link>
-        <h1 className="mt-1 text-2xl font-bold">{sheet.name}</h1>
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <Link href="/sheets" className="muted text-sm">
+              ← 내 시트 목록
+            </Link>
+            <h1 className="mt-1 text-2xl font-bold">{sheet.name}</h1>
+          </div>
+          <button className="btn-sm btn-danger" onClick={leaveSheet}>
+            시트 나가기
+          </button>
+        </div>
+
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <span className="pill">
             공유 코드 <span className="font-mono">{sheet.code}</span>
@@ -304,7 +481,13 @@ export default function SheetPage() {
         <div className="mt-3 flex flex-wrap gap-2">
           {members.map((m) => (
             <span key={m.user_id} className="tag">
-              <span className="avatar sm">{m.nickname.slice(0, 1)}</span>
+              <span
+                className="dot"
+                style={{
+                  background: `var(--m${m.color_idx}-bg)`,
+                  borderColor: `var(--m${m.color_idx}-fg)`,
+                }}
+              />
               {m.nickname}
               {m.user_id === sheet.owner_id && (
                 <span className="muted text-xs">(방장)</span>
@@ -320,6 +503,26 @@ export default function SheetPage() {
             </span>
           ))}
         </div>
+
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <span className="muted text-sm">시트 테마</span>
+          <div className="tabs" style={{ marginBottom: 0 }}>
+            {THEMES.map((t) => (
+              <button
+                key={t.key}
+                className={`tab ${sheet.theme === t.key ? "active" : ""}`}
+                disabled={!isOwner}
+                onClick={() => changeTheme(t.key)}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+          {!isOwner && (
+            <span className="muted text-xs">(방장만 바꿀 수 있어요)</span>
+          )}
+        </div>
+
         {pageMsg && <p className="msg-err mt-2">{pageMsg}</p>}
 
         <ImportPanel sheetId={id} me={me} onDone={loadMonth} />
@@ -340,60 +543,69 @@ export default function SheetPage() {
             </button>
           </div>
 
-          <div className="grid grid-cols-7 gap-1">
-            {WEEK.map((w, i) => (
-              <div
-                key={w}
-                className={`wk ${i === 0 ? "wk-sun" : i === 6 ? "wk-sat" : ""}`}
-              >
-                {w}
+          <div className="cal">
+            <div
+              className="mb-1 grid grid-cols-7"
+              style={{ columnGap: "var(--gap)" }}
+            >
+              {WEEK.map((w, i) => (
+                <div
+                  key={w}
+                  className={`wk ${i === 0 ? "wk-sun" : i === 6 ? "wk-sat" : ""}`}
+                >
+                  {w}
+                </div>
+              ))}
+            </div>
+
+            {weeks.map((week, wi) => (
+              <div key={wi} className="week">
+                <div className="week-cells">
+                  {week.map((d, ci) => {
+                    if (d === null) return <div key={`e${ci}`} />;
+                    const day = ymd(year, month, d);
+                    const info = dayInfo(day);
+                    const groups = groupsOf(day);
+                    const isSel = day === selectedDay;
+
+                    // 마우스를 올리면 보이는 설명 (누가 불가능한지)
+                    const tip = [
+                      info.blocked ? "[종일 불가]" : "",
+                      ...groups.map(
+                        (g) => `${blockText(g.slot)}: ${g.detail.join(", ")}`
+                      ),
+                    ]
+                      .filter(Boolean)
+                      .join("\n");
+
+                    return (
+                      <button
+                        key={day}
+                        onClick={() => selectDay(day)}
+                        title={tip || undefined}
+                        className={`cal-cell ${isSel ? "selected" : ""} ${
+                          info.blocked ? "blocked" : ""
+                        }`}
+                      >
+                        <span className="day-num">{d}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="week-bars">
+                  {weekBars(week).map((b) => (
+                    <div
+                      key={b.key}
+                      className={`bar ${b.kind === "all" ? "bar-all" : ""}`}
+                      style={barStyle(b)}
+                    >
+                      {b.label}
+                    </div>
+                  ))}
+                </div>
               </div>
             ))}
-          </div>
-
-          <div className="mt-1 grid grid-cols-7 gap-1">
-            {cells.map((d, i) => {
-              if (d === null) return <div key={`e${i}`} />;
-              const day = ymd(year, month, d);
-              const groups = groupsOf(day);
-              const blocked = isDayBlocked(day);
-              const isSel = day === selectedDay;
-
-              // 마우스를 올리면 보이는 설명 (누가 불가능한지)
-              const tip = [
-                blocked ? "[종일 불가]" : "",
-                ...groups.map(
-                  (g) => `${blockText(g.slot)}: ${g.detail.join(", ")}`
-                ),
-              ]
-                .filter(Boolean)
-                .join("\n");
-
-              return (
-                <button
-                  key={day}
-                  onClick={() => selectDay(day)}
-                  title={tip || undefined}
-                  className={`cal-cell ${isSel ? "selected" : ""} ${
-                    blocked ? "blocked" : ""
-                  }`}
-                >
-                  <div className="day-num">{d}</div>
-
-                  {blocked && <div className="blocked-label">종일 불가</div>}
-
-                  {(!blocked || SHOW_NAMES_IN_CELL) &&
-                    groups.map((g) => (
-                      <div key={g.slot} className="slot-block">
-                        {blockText(g.slot)}
-                        {SHOW_NAMES_IN_CELL && (
-                          <span className="who"> · {g.names.join(", ")}</span>
-                        )}
-                      </div>
-                    ))}
-                </button>
-              );
-            })}
           </div>
 
           {selectedDay && (
@@ -410,8 +622,8 @@ export default function SheetPage() {
                 <ul className="muted mt-2 text-sm">
                   {selectedGroups.map((g) => (
                     <li key={g.slot}>
-                      <b className="text-black">{blockText(g.slot)}</b> ·{" "}
-                      {g.detail.join(", ")}
+                      <b style={{ color: "var(--ink)" }}>{blockText(g.slot)}</b>{" "}
+                      · {g.detail.join(", ")}
                     </li>
                   ))}
                 </ul>
