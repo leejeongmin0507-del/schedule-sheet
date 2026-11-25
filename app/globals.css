@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* ===== 테마 ===== */
+/* ===== 테마 (화면 바탕 색) ===== */
 :root,
 body[data-theme="soft"] {
   --page: #c9daf0;
@@ -14,16 +14,16 @@ body[data-theme="soft"] {
   --accent: #8db8f5;
   --accent-soft: #e4effd;
   --accent-ink: #1b1c1f;
+  --btn-bg: #2b2b2d;
+  --btn-hover: #444448;
+  --btn-ink: #ffffff;
   --danger: #c2263f;
   --danger-soft: #ffdce1;
+  --gray-fill: rgba(60, 64, 72, 0.16);
+  --fa: 0.42;
+  --ca: 0.7;
   --r: 20px;
   --rc: 14px;
-  --m1-bg: #ffd0d8; --m1-fg: #a8213b;
-  --m2-bg: #cfe2ff; --m2-fg: #234f9e;
-  --m3-bg: #cdeed4; --m3-fg: #2a6f37;
-  --m4-bg: #fff0b8; --m4-fg: #7d6100;
-  --m5-bg: #e2d8ff; --m5-fg: #523a9c;
-  --m6-bg: #ffdcc2; --m6-fg: #9a4a0c;
   color-scheme: light;
 }
 body[data-theme="mono"] {
@@ -38,16 +38,14 @@ body[data-theme="mono"] {
   --accent: #5f5f5f;
   --accent-soft: #dcdcdc;
   --accent-ink: #ffffff;
+  --btn-bg: #3b3b3b;
+  --btn-hover: #555555;
+  --btn-ink: #ffffff;
   --danger: #b3261e;
   --danger-soft: #e8d0cf;
+  --gray-fill: rgba(0, 0, 0, 0.16);
   --r: 10px;
   --rc: 8px;
-  --m1-bg: #e4c7c7; --m1-fg: #7a3b3b;
-  --m2-bg: #c5d0df; --m2-fg: #33475f;
-  --m3-bg: #cbd9c7; --m3-fg: #3f5a3a;
-  --m4-bg: #e0d8bd; --m4-fg: #675a25;
-  --m5-bg: #d7cde0; --m5-fg: #54466b;
-  --m6-bg: #e3d0c2; --m6-fg: #6e4a2e;
 }
 body[data-theme="beige"] {
   --page: #d9d7cc;
@@ -61,16 +59,73 @@ body[data-theme="beige"] {
   --accent: #f0d24c;
   --accent-soft: #faf0b8;
   --accent-ink: #1f1f1c;
+  --btn-bg: #2a2a26;
+  --btn-hover: #44443d;
+  --btn-ink: #ffffff;
   --danger: #b8442a;
   --danger-soft: #f7d8cf;
+  --gray-fill: rgba(40, 36, 20, 0.16);
   --r: 26px;
   --rc: 18px;
-  --m1-bg: #f5c8bb; --m1-fg: #98371f;
-  --m2-bg: #dce4b8; --m2-fg: #4e651b;
-  --m3-bg: #c8e0e2; --m3-fg: #2a6168;
-  --m4-bg: #f5e093; --m4-fg: #735c00;
-  --m5-bg: #e0d3e8; --m5-fg: #67447f;
-  --m6-bg: #e8d8bd; --m6-fg: #75552a;
+}
+body[data-theme="dark"] {
+  --page: #2a2c31;
+  --shell: #1e1f23;
+  --shell-hover: #33353b;
+  --surface: #33363c;
+  --card: #3e4147;
+  --line: #51555c;
+  --ink: #eceef1;
+  --muted: #a4a9b3;
+  --accent: #4f8cff;
+  --accent-soft: #3b4b6b;
+  --accent-ink: #ffffff;
+  --btn-bg: #4f8cff;
+  --btn-hover: #6aa0ff;
+  --btn-ink: #ffffff;
+  --danger: #ff8590;
+  --danger-soft: #5c3b42;
+  --gray-fill: rgba(255, 255, 255, 0.14);
+  --fa: 0.5;
+  --ca: 0.78;
+  --r: 22px;
+  --rc: 14px;
+  color-scheme: dark;
+}
+
+/* ===== 불가 색상 팔레트 (참여자 1~6번 색, R G B) ===== */
+:root,
+[data-pal="1"] {
+  --p1: 242 107 91;
+  --p2: 31 166 160;
+  --p3: 242 182 50;
+  --p4: 59 111 216;
+  --p5: 165 94 201;
+  --p6: 107 176 74;
+}
+[data-pal="2"] {
+  --p1: 245 130 42;
+  --p2: 47 91 234;
+  --p3: 224 69 123;
+  --p4: 47 191 143;
+  --p5: 242 207 58;
+  --p6: 123 82 214;
+}
+[data-pal="3"] {
+  --p1: 30 158 106;
+  --p2: 217 168 38;
+  --p3: 184 58 90;
+  --p4: 62 160 224;
+  --p5: 217 102 58;
+  --p6: 154 123 224;
+}
+[data-pal="4"] {
+  --p1: 238 143 166;
+  --p2: 92 127 163;
+  --p3: 134 176 138;
+  --p4: 235 203 107;
+  --p5: 169 152 214;
+  --p6: 224 142 106;
 }
 
 body {
@@ -207,7 +262,7 @@ a {
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: 14px;
-  box-shadow: 0 8px 24px rgba(20, 24, 40, 0.12);
+  box-shadow: 0 8px 24px rgba(20, 24, 40, 0.18);
 }
 .menu-item {
   display: block;
@@ -254,7 +309,6 @@ a {
   display: inline-block;
   width: 14px;
   height: 14px;
-  border: 2px solid;
   border-radius: 999px;
 }
 .pill {
@@ -293,17 +347,17 @@ button:hover:not(:disabled) {
   background: var(--surface);
 }
 button:disabled {
-  color: #aab0ba;
+  color: var(--muted);
   background: var(--surface);
   cursor: not-allowed;
 }
 .btn-primary {
-  background: var(--shell);
-  color: #fff;
-  border-color: var(--shell);
+  background: var(--btn-bg);
+  color: var(--btn-ink);
+  border-color: var(--btn-bg);
 }
 .btn-primary:hover:not(:disabled) {
-  background: var(--shell-hover);
+  background: var(--btn-hover);
 }
 .btn-primary:disabled {
   background: #8a8b90;
@@ -362,7 +416,57 @@ button.on:hover:not(:disabled) {
   background: var(--card);
   color: var(--ink);
   font-weight: 700;
-  box-shadow: 0 1px 3px rgba(20, 24, 40, 0.12);
+  box-shadow: 0 1px 3px rgba(20, 24, 40, 0.15);
+}
+
+/* ===== 불가 색상 팔레트 선택 ===== */
+.pal-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  border-radius: 12px;
+}
+.pal-btn:disabled {
+  background: var(--card);
+  color: var(--ink);
+  cursor: default;
+}
+.pal-btn.active,
+.pal-btn.active:disabled {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+.pal-n {
+  font-weight: 800;
+}
+.pal-sws {
+  display: inline-flex;
+  gap: 3px;
+}
+.pal-sws span {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+}
+.pal-sws span:nth-child(1) {
+  background: rgb(var(--p1));
+}
+.pal-sws span:nth-child(2) {
+  background: rgb(var(--p2));
+}
+.pal-sws span:nth-child(3) {
+  background: rgb(var(--p3));
+}
+.pal-sws span:nth-child(4) {
+  background: rgb(var(--p4));
+}
+.pal-sws span:nth-child(5) {
+  background: rgb(var(--p5));
+}
+.pal-sws span:nth-child(6) {
+  background: rgb(var(--p6));
 }
 
 /* ===== 입력칸 ===== */
@@ -389,10 +493,10 @@ textarea {
   resize: vertical;
 }
 ::placeholder {
-  color: #a3a9b3;
+  color: var(--muted);
 }
 input[type="checkbox"] {
-  accent-color: var(--shell);
+  accent-color: var(--btn-bg);
   width: 16px;
   height: 16px;
 }
@@ -400,7 +504,7 @@ input[type="checkbox"] {
 /* ===== 달력 ===== */
 .cal {
   --gap: 4px;
-  --cell-h: 112px;
+  --cell-h: 116px;
   --day-row: 26px;
   --lane-h: 22px;
   --lane-gap: 3px;
@@ -415,7 +519,7 @@ input[type="checkbox"] {
   color: var(--danger);
 }
 .wk-sat {
-  color: #3b7bd6;
+  color: #4f8cff;
 }
 .week {
   position: relative;
@@ -429,7 +533,7 @@ input[type="checkbox"] {
   grid-template-columns: repeat(7, minmax(0, 1fr));
   column-gap: var(--gap);
 }
-/* 막대가 칸 위에 얹히는 층 (클릭은 아래 칸으로 통과) */
+/* 색 층: 칸 위에 얹히고, 클릭은 아래 칸으로 통과해요 */
 .week-bars {
   position: absolute;
   top: 0;
@@ -437,9 +541,8 @@ input[type="checkbox"] {
   right: 0;
   height: var(--cell-h);
   pointer-events: none;
-  grid-template-rows: var(--day-row) repeat(3, var(--lane-h));
+  grid-template-rows: var(--day-row) repeat(3, var(--lane-h)) 1fr;
   row-gap: var(--lane-gap);
-  align-content: start;
 }
 .cal-cell {
   display: block;
@@ -458,40 +561,60 @@ input[type="checkbox"] {
 }
 .cal-cell.selected,
 .cal-cell.selected:hover:not(:disabled) {
-  border: 2px solid var(--shell);
+  border: 2px solid var(--ink);
   padding: 5px;
-}
-.cal-cell.blocked,
-.cal-cell.blocked:hover:not(:disabled) {
-  background: var(--surface);
 }
 .day-num {
   font-size: 13px;
   font-weight: 700;
 }
-.cal-cell.blocked .day-num {
-  opacity: 0.55;
+/* 하루종일 불가: 칸을 꽉 채우고 날짜가 이어지면 칸 사이도 지나가요 */
+.bar-full {
+  grid-row: 1 / 6;
+  border-radius: var(--rc);
 }
-.bar {
+.bar-gray {
+  background-color: var(--gray-fill);
+}
+.bar-label {
+  grid-row: 1 / 6;
+  display: grid;
+  place-items: center;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  text-shadow: 0 0 8px var(--card), 0 0 3px var(--card);
+}
+/* 새벽 / 낮 / 밤 불가 칩 */
+.bar-chip {
   display: flex;
   align-items: center;
   min-width: 0;
   margin: 0 4px;
   padding: 0 7px;
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: 7px;
   font-size: 11px;
   font-weight: 700;
   line-height: 1;
   white-space: nowrap;
-  text-overflow: ellipsis;
+  color: var(--ink);
 }
-.bar-all {
-  justify-content: center;
-  margin: 2px 4px;
-  border-radius: 10px;
-  font-size: 18px;
-  font-weight: 800;
+/* 그날 불가인 사람들 색 점 */
+.bar-dots {
+  grid-row: 1 / 6;
+  align-self: end;
+  justify-self: start;
+  display: flex;
+  gap: 3px;
+  margin: 0 0 5px 7px;
+}
+.dotsm {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  box-shadow: 0 0 0 1.5px var(--card);
 }
 
 /* ===== 모바일 ===== */
@@ -533,7 +656,7 @@ input[type="checkbox"] {
   }
   .cal {
     --gap: 3px;
-    --cell-h: 86px;
+    --cell-h: 88px;
     --day-row: 20px;
     --lane-h: 17px;
     --lane-gap: 2px;
@@ -549,14 +672,23 @@ input[type="checkbox"] {
   .day-num {
     font-size: 12px;
   }
-  .bar {
+  .bar-full {
+    border-radius: 10px;
+  }
+  .bar-label {
+    font-size: 11px;
+  }
+  .bar-chip {
     margin: 0 2px;
     padding: 0 3px;
     border-radius: 5px;
     font-size: 9px;
   }
-  .bar-all {
-    margin: 1px 2px;
-    font-size: 11px;
+  .bar-dots {
+    margin: 0 0 4px 4px;
+  }
+  .dotsm {
+    width: 6px;
+    height: 6px;
   }
 }
