@@ -77,6 +77,7 @@ export default function SheetPage() {
   const [me, setMe] = useState("");
   const [error, setError] = useState("");
   const [pageMsg, setPageMsg] = useState("");
+  const [copied, setCopied] = useState(false);
 
   const today = new Date();
   const [year, setYear] = useState(today.getFullYear());
@@ -416,6 +417,18 @@ export default function SheetPage() {
     setSheet({ ...sheet, ...patch });
   }
 
+  async function copyInvite() {
+    if (!sheet) return;
+    const link = `${window.location.origin}/join/${sheet.code}`;
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      window.prompt("이 링크를 복사해서 공유하세요", link);
+    }
+  }
+
   async function leaveSheet() {
     if (!sheet) return;
     const owner = sheet.owner_id === me;
@@ -482,6 +495,9 @@ export default function SheetPage() {
             <span className="pill">
               {members.length}/{sheet.max_members}명
             </span>
+            <button className="btn-sm" onClick={copyInvite}>
+              {copied ? "복사됨!" : "초대 링크 복사"}
+            </button>
           </div>
 
           <div className="mt-3 flex flex-wrap gap-2">

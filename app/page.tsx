@@ -9,8 +9,17 @@ const DOMAIN = "@sheet.example.com";
 const toEmail = (id: string) => `${id}${DOMAIN}`;
 const ID_RULE = /^[a-z0-9_]{3,20}$/;
 
+// 초대 링크로 들어왔으면 로그인 뒤에 그 링크로 돌아가요
+function nextPath() {
+  if (typeof window === "undefined") return null;
+  const n = new URLSearchParams(window.location.search).get("next");
+  return n && /^\/join\/[A-Za-z0-9_-]+$/.test(n) ? n : null;
+}
+
 export default function Home() {
   const router = useRouter();
+  const [invited, setInvited] = useState(false);
+  const go = () => router.replace(nextPath() ?? "/sheets");
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [userId, setUserId] = useState("");
   const [password, setPassword] = useState("");
@@ -19,8 +28,12 @@ export default function Home() {
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
-      if (data.session) router.replace("/sheets");
+      if (data.session) router.replace(nextPath() ?? "/sheets");
     });
+    if (nextPath()) {
+      setInvited(true);
+      setMode("signup");
+    }
   }, [router]);
 
   function friendly(msg: string) {
@@ -45,12 +58,12 @@ export default function Home() {
     if (mode === "signup") {
       const { data, error } = await supabase.auth.signUp({ email, password });
       if (error) setMessage(friendly(error.message));
-      else if (data.session) router.replace("/sheets");
+      else if (data.session) go();
       else setMessage("가입은 됐는데 바로 로그인되지 않았어요. 로그인 탭에서 다시 시도해주세요.");
     } else {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) setMessage(friendly(error.message));
-      else router.replace("/sheets");
+      else go();
     }
     setLoading(false);
   }
@@ -66,6 +79,12 @@ export default function Home() {
         <div className="avatar mb-3">S</div>
         <h1 className="text-2xl font-bold">세션 조율 시트</h1>
         <p className="muted mb-5 mt-1">가능한 날짜를 함께 맞춰봐요</p>
+
+        {invited && (
+          <p className="pill mb-3">
+            초대 링크로 오셨네요! 가입하거나 로그인하면 바로 시트로 이동해요.
+          </p>
+        )}
 
         <div className="tabs">
           <button
