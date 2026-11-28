@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
@@ -88,6 +88,7 @@ export default function SheetPage() {
   const [mySlots, setMySlots] = useState<Slot[]>([]);
   const [myMemo, setMyMemo] = useState("");
   const [dayMsg, setDayMsg] = useState("");
+  const savingRef = useRef(false);
 
   const [personalNote, setPersonalNote] = useState("");
   const [personalMsg, setPersonalMsg] = useState("");
@@ -266,26 +267,38 @@ export default function SheetPage() {
       )
     );
 
-    // 3) 새벽 / 낮 / 밤 불가 칩 (종일 불가인 날은 숨김)
-    order.forEach((u) =>
-      LANES.forEach((lane, li) =>
-        run(
-          (inf) =>
-            !inf.blocked &&
-            !!inf.perUser[u] &&
-            inf.perUser[u].lanes.includes(lane),
-          (col, span) =>
-            bars.push({
-              key: `${lane}-${u}-${col}`,
-              kind: "slot",
-              col,
-              span,
-              row: li + 2,
-              user: u,
-            })
-        )
-      )
-    );
+    // 3) 새벽 / 낮 / 밤 불가 막대: 같은 시간대를 같은 사람들이 이어서 불가면 한 줄로 이어져요
+    //    여러 명이면 그 사람들 색이 줄무늬로 섞이고, 전원이면 전원 불가 색이에요
+    //    (종일 불가가 있는 날도 막대는 그대로 보여요)
+    LANES.forEach((lane, li) => {
+      const keys: string[] = infos.map((inf) => {
+        if (!inf) return "";
+        return order
+          .filter((u) => {
+            const p = inf.perUser[u];
+            return !!p && !p.full && p.lanes.includes(lane);
+          })
+          .join(",");
+      });
+      let c = 0;
+      while (c < 7) {
+        if (!keys[c]) {
+          c++;
+          continue;
+        }
+        let end = c;
+        while (end + 1 < 7 && keys[end + 1] === keys[c]) end++;
+        bars.push({
+          key: `${lane}-${c}`,
+          kind: "slot",
+          col: c,
+          span: end - c + 1,
+          row: li + 2,
+          users: keys[c].split(","),
+        });
+        c = end + 1;
+      }
+    });
 
     // 4) 사람별 색 점
     infos.forEach((inf, col) => {
@@ -334,30 +347,39 @@ export default function SheetPage() {
   }
 
   async function saveDay() {
-    if (!selectedDay) return;
+    if (!selectedDay || savingRef.current) return;
+    savingRef.current = true;
     setDayMsg("");
-    const del = await supabase
-      .from("unavailable")
-      .delete()
-      .eq("sheet_id", id)
-      .eq("user_id", me)
-      .eq("day", selectedDay);
-    if (del.error) return setDayMsg(del.error.message);
+    try {
+      // 지우고 다시 넣기. 드물게 겹쳐서 중복 오류가 나면 한 번 더 시도해요.
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const del = await supabase
+          .from("unavailable")
+          .delete()
+          .eq("sheet_id", id)
+          .eq("user_id", me)
+          .eq("day", selectedDay);
+        if (del.error) return setDayMsg(del.error.message);
 
-    if (mySlots.length > 0) {
-      const ins = await supabase.from("unavailable").insert(
-        mySlots.map((slot) => ({
-          sheet_id: id,
-          user_id: me,
-          day: selectedDay,
-          slot,
-          memo: myMemo.trim() || null,
-        }))
-      );
-      if (ins.error) return setDayMsg(ins.error.message);
+        if (mySlots.length === 0) break;
+        const ins = await supabase.from("unavailable").insert(
+          Array.from(new Set(mySlots)).map((slot) => ({
+            sheet_id: id,
+            user_id: me,
+            day: selectedDay,
+            slot,
+            memo: myMemo.trim() || null,
+          }))
+        );
+        if (!ins.error) break;
+        if (ins.error.code !== "23505" || attempt === 1)
+          return setDayMsg(ins.error.message);
+      }
+      setDayMsg("저장했어요!");
+      loadMonth();
+    } finally {
+      savingRef.current = false;
     }
-    setDayMsg("저장했어요!");
-    loadMonth();
   }
 
   async function savePersonal() {
@@ -667,17 +689,27 @@ export default function SheetPage() {
                           }}
                         />
                       );
+                    const us = b.users ?? [];
+                    const everyone = members.length > 1 && us.length === members.length;
+                    const cols = us.map(
+                      (u) => `rgb(var(--p${colorOf[u] ?? 1}) / var(--ca))`
+                    );
+                    const bg =
+                      cols.length === 1
+                        ? cols[0]
+                        : `repeating-linear-gradient(135deg, ${cols
+                            .map((c, i) => `${c} ${i * 5}px ${(i + 1) * 5}px`)
+                            .join(", ")})`;
                     return (
                       <div
                         key={b.key}
-                        className="bar-chip"
+                        className={`bar-chip ${everyone ? "bar-all" : ""}`}
                         style={{
                           ...colStyle,
                           gridRow: b.row,
-                          backgroundColor: `rgb(var(--p${idx}) / var(--ca))`,
+                          ...(everyone ? {} : { background: bg }),
                         }}
-                      >
-                      </div>
+                      />
                     );
                   })}
                 </div>

@@ -610,6 +610,11 @@ input[type="checkbox"] {
   margin: 0 5px;
   border-radius: 999px;
 }
+/* 해당 시간대에 전원이 불가: 전원 불가용 색 */
+.bar-all {
+  background: var(--ink);
+  opacity: 0.8;
+}
 /* 그날 불가인 사람들 색 점 */
 .bar-dots {
   grid-row: 1 / 6;
