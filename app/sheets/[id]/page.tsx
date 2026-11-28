@@ -36,12 +36,14 @@ type DayInfo = {
 };
 type Bar = {
   key: string;
-  kind: "gray" | "full" | "slot" | "dots";
+  kind: "gray" | "full" | "slot";
   col: number;
   span: number;
   row?: number;
   user?: string;
   users?: string[];
+  capL?: boolean;
+  capR?: boolean;
 };
 
 const THEMES: { key: Theme; label: string }[] = [
@@ -267,50 +269,56 @@ export default function SheetPage() {
       )
     );
 
-    // 3) 새벽 / 낮 / 밤 불가 막대: 같은 시간대를 같은 사람들이 이어서 불가면 한 줄로 이어져요
-    //    여러 명이면 그 사람들 색이 줄무늬로 섞이고, 전원이면 전원 불가 색이에요
-    //    (종일 불가가 있는 날도 막대는 그대로 보여요)
+    // 3) 새벽 / 낮 / 밤 불가 막대 (종일 불가인 날에도 보여요)
+    //    같은 시간대에 같은 사람이 이어지면 막대가 칸을 뚫고 이어져요.
+    //    겹치는 사람이 없으면 (예: 9일은 A, 10일은 B) 이어지지 않아요.
+    //    같은 날 둘 이상이 겹치면 색이 크게 섞이고, 전원이면 회색이에요.
     LANES.forEach((lane, li) => {
-      const keys: string[] = infos.map((inf) => {
-        if (!inf) return "";
-        return order
-          .filter((u) => {
-            const p = inf.perUser[u];
-            return !!p && !p.full && p.lanes.includes(lane);
-          })
-          .join(",");
-      });
+      const sets: string[][] = infos.map((inf) =>
+        !inf
+          ? []
+          : order.filter((u) => {
+              const p = inf.perUser[u];
+              return !!p && !p.full && p.lanes.includes(lane);
+            })
+      );
+      const linked = (c: number) =>
+        c > 0 &&
+        sets[c].length > 0 &&
+        sets[c - 1].length > 0 &&
+        sets[c].some((u) => sets[c - 1].includes(u));
+
       let c = 0;
       while (c < 7) {
-        if (!keys[c]) {
+        if (sets[c].length === 0) {
           c++;
           continue;
         }
-        let end = c;
-        while (end + 1 < 7 && keys[end + 1] === keys[c]) end++;
-        bars.push({
-          key: `${lane}-${c}`,
-          kind: "slot",
-          col: c,
-          span: end - c + 1,
-          row: li + 2,
-          users: keys[c].split(","),
-        });
-        c = end + 1;
+        // 이어지는 한 덩어리(chain) 찾기
+        let chainEnd = c;
+        while (chainEnd + 1 < 7 && linked(chainEnd + 1)) chainEnd++;
+        // 덩어리 안에서 같은 사람들끼리 묶어 막대 조각 만들기
+        let k = c;
+        while (k <= chainEnd) {
+          let e = k;
+          while (e + 1 <= chainEnd && sets[e + 1].join(",") === sets[k].join(","))
+            e++;
+          bars.push({
+            key: `${lane}-${k}`,
+            kind: "slot",
+            col: k,
+            span: e - k + 1,
+            row: li + 2,
+            users: sets[k],
+            capL: k === c,
+            capR: e === chainEnd,
+          });
+          k = e + 1;
+        }
+        c = chainEnd + 1;
       }
     });
 
-    // 4) 사람별 색 점
-    infos.forEach((inf, col) => {
-      if (inf && inf.users.length > 0)
-        bars.push({
-          key: `dots-${col}`,
-          kind: "dots",
-          col,
-          span: 1,
-          users: inf.users,
-        });
-    });
     return bars;
   }
 
@@ -655,20 +663,6 @@ export default function SheetPage() {
                     const colStyle = {
                       gridColumn: `${b.col + 1} / span ${b.span}`,
                     };
-                    if (b.kind === "dots")
-                      return (
-                        <div key={b.key} className="bar-dots" style={colStyle}>
-                          {(b.users ?? []).map((u) => (
-                            <span
-                              key={u}
-                              className="dotsm"
-                              style={{
-                                background: `rgb(var(--p${colorOf[u] ?? 1}))`,
-                              }}
-                            />
-                          ))}
-                        </div>
-                      );
                     if (b.kind === "gray")
                       return (
                         <div
@@ -689,25 +683,30 @@ export default function SheetPage() {
                           }}
                         />
                       );
-                    const us = b.users ?? [];
-                    const everyone = members.length > 1 && us.length === members.length;
-                    const cols = us.map(
+                    const who = b.users ?? [];
+                    const everyone = members.length > 1 && who.length === members.length;
+                    const cols = who.map(
                       (u) => `rgb(var(--p${colorOf[u] ?? 1}) / var(--ca))`
                     );
-                    const bg =
-                      cols.length === 1
+                    const bg = everyone
+                      ? "rgb(120 124 132 / 0.9)"
+                      : cols.length <= 1
                         ? cols[0]
                         : `repeating-linear-gradient(135deg, ${cols
-                            .map((c, i) => `${c} ${i * 5}px ${(i + 1) * 5}px`)
+                            .map((c, i) => `${c} ${i * 10}px ${(i + 1) * 10}px`)
                             .join(", ")})`;
+                    const r = (on?: boolean) => (on ? "999px" : "0");
                     return (
                       <div
                         key={b.key}
-                        className={`bar-chip ${everyone ? "bar-all" : ""}`}
+                        className="bar-chip"
                         style={{
                           ...colStyle,
                           gridRow: b.row,
-                          ...(everyone ? {} : { background: bg }),
+                          background: bg,
+                          marginLeft: b.capL ? 5 : 0,
+                          marginRight: b.capR ? 5 : "calc(var(--gap) * -1)",
+                          borderRadius: `${r(b.capL)} ${r(b.capR)} ${r(b.capR)} ${r(b.capL)}`,
                         }}
                       />
                     );
