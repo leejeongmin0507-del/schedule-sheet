@@ -52,6 +52,8 @@ const THEMES: { key: Theme; label: string }[] = [
   { key: "beige", label: "웜 베이지" },
   { key: "dark", label: "다크" },
 ];
+// 이 아이디로 로그인했을 때만 "캘린더 내보내기"가 보여요 (본인 전용)
+const EXPORT_IDS = ["yer57", "leejeongmin0507"];
 const PALETTES = [1, 2, 3, 4, 5, 6];
 const THEME_LETTER: Record<Theme, string> = { soft: "A", mono: "B", beige: "C", dark: "D" };
 const PALETTE_NAMES = ["powerful", "futuristic", "modern", "popular", "vintage", "무채색"];
@@ -77,6 +79,7 @@ export default function SheetPage() {
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [members, setMembers] = useState<Member[]>([]);
   const [me, setMe] = useState("");
+  const [myLogin, setMyLogin] = useState("");
   const [error, setError] = useState("");
   const [pageMsg, setPageMsg] = useState("");
   const [copied, setCopied] = useState(false);
@@ -122,6 +125,7 @@ export default function SheetPage() {
       const { data: s } = await supabase.auth.getSession();
       if (!s.session) return router.replace("/");
       setMe(s.session.user.id);
+      setMyLogin((s.session.user.email ?? "").split("@")[0]);
 
       const { data, error } = await supabase
         .from("sheets")
@@ -447,6 +451,59 @@ export default function SheetPage() {
     setSheet({ ...sheet, ...patch });
   }
 
+  // 티스토리 캘린더용 내보내기: {"날짜":[{"t":"제목","h":""}]} 형태
+  async function exportCal(kind: "json" | "js") {
+    setPageMsg("");
+    const { data, error } = await supabase
+      .from("unavailable")
+      .select("user_id, day, slot, memo")
+      .eq("sheet_id", id)
+      .order("day");
+    if (error) return setPageMsg(error.message);
+
+    const days: Record<string, Record<string, { slots: Set<string>; memo: string }>> = {};
+    (data ?? []).forEach((e) => {
+      const d = (days[e.day] = days[e.day] ?? {});
+      const u = (d[e.user_id] = d[e.user_id] ?? { slots: new Set(), memo: "" });
+      u.slots.add(e.slot);
+      if (e.memo) u.memo = e.memo;
+    });
+
+    const out: Record<string, { t: string; h: string }[]> = {};
+    Object.keys(days)
+      .sort()
+      .forEach((day) => {
+        out[day] = byColor(Object.keys(days[day])).map((uid) => {
+          const u = days[day][uid];
+          const all =
+            u.slots.has("allday") || LANES.every((l) => u.slots.has(l));
+          const label = all
+            ? "종일 불가"
+            : LANES.filter((l) => u.slots.has(l))
+                .map((l) => slotShort(l))
+                .join("·") + " 불가";
+          return {
+            t: `${nick[uid] ?? "?"} ${label}${u.memo ? ` (${u.memo})` : ""}`,
+            h: "",
+          };
+        });
+      });
+
+    const json = JSON.stringify(out);
+    const text =
+      kind === "json"
+        ? json
+        : `(window.__MACDATA=window.__MACDATA||{})["d-cal"]=${json};`;
+    try {
+      await navigator.clipboard.writeText(text);
+      setPageMsg("");
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      window.prompt("이 내용을 복사하세요", text);
+    }
+  }
+
   async function copyInvite() {
     if (!sheet) return;
     const link = `${window.location.origin}/join/${sheet.code}`;
@@ -594,6 +651,20 @@ export default function SheetPage() {
           {pageMsg && <p className="msg-err mt-2">{pageMsg}</p>}
 
           <ImportPanel sheetId={id} me={me} onDone={loadMonth} />
+
+          {EXPORT_IDS.includes(myLogin) && (
+          <div className="ctl">
+            <span className="ctl-label">캘린더 내보내기</span>
+            <div className="flex flex-wrap gap-2">
+              <button className="btn-sm" onClick={() => exportCal("json")}>
+                JSON 복사
+              </button>
+              <button className="btn-sm" onClick={() => exportCal("js")}>
+                JS 코드 복사
+              </button>
+            </div>
+          </div>
+          )}
         </section>
 
         {/* 달력 */}
