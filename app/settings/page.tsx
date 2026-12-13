@@ -96,7 +96,7 @@ function ThemePreview() {
   );
 }
 
-const PALETTE_NAMES = ["powerful", "futuristic", "modern", "popular", "vintage", "무채색"];
+const PALETTE_NAMES = ["듀오 믹스", "와인 & 샌드", "블루 & 앰버", "네이처", "파스텔", "무채색"];
 
 async function toSquareBlob(file: File, size = 256): Promise<Blob> {
   const url = URL.createObjectURL(file);
