@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 
-export type Theme = "navy" | "beige" | "retro" | "pop" | "ember" | "cream" | "dark";
+export type Theme = "mono" | "navy" | "beige" | "retro" | "pop" | "ember" | "cream" | "dark";
 
-const THEME_KEYS: Theme[] = ["navy", "beige", "retro", "pop", "ember", "cream", "dark"];
+const THEME_KEYS: Theme[] = ["mono", "navy", "beige", "retro", "pop", "ember", "cream", "dark"];
 
 function fixTheme(t: unknown): Theme {
   if (t === "cream") return "ember";
-  return THEME_KEYS.includes(t as Theme) ? (t as Theme) : "navy";
+  return THEME_KEYS.includes(t as Theme) ? (t as Theme) : "mono";
 }
 
 export type Prefs = {
@@ -42,7 +42,7 @@ export type Profile = {
 
 export const DEFAULT_PROFILE: Profile = {
   nickname: null,
-  theme: "navy",
+  theme: "mono",
   palette: 4,
   avatar_url: null,
   list_view: "card",
@@ -72,7 +72,7 @@ export function setBodyLook(p: Profile) {
   b.dataset.theme = p.theme;
   b.dataset.pal = String(p.palette);
   b.dataset.cud = p.prefs.cud ? "1" : "0";
-  b.dataset.size = String(p.prefs.cud ? Math.max(110, p.prefs.size) : p.prefs.size);
+  b.dataset.size = String(p.prefs.size);
   b.dataset.marks = p.prefs.marks;
   b.dataset.icon = p.prefs.icon;
 }

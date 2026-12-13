@@ -91,6 +91,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
             </Link>
           ))}
         </nav>
+        <div id="nav-slot" className="nav-slot" />
         <Link href="/settings" className="nav-user">
           <Avatar profile={profile} name={loginId} size={30} />
           <span className="nav-id">{loginId}</span>

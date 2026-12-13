@@ -3,6 +3,35 @@
 /* ===== 테마 (화면 바탕 색) =====
    card = 위쪽 바·큰 패널, surface = 화면 바탕, tile = 시트 카드·입력칸, cell = 달력 칸 */
 :root,
+body[data-theme="mono"] {
+  --page: #eef2f5;
+  --shell: #0a1017;
+  --shell-hover: #1d2733;
+  --surface: #eef2f5;
+  --card: #c6d0dc;
+  --tile: #a9b5c4;
+  --cell: #f3f6f8;
+  --line: #8794a6;
+  --ink: #0a1017;
+  --muted: #1b2633;
+  --accent: #0a1017;
+  --accent-soft: #dde5ee;
+  --accent-ink: #ffffff;
+  --btn-bg: #0a1017;
+  --btn-hover: #26323f;
+  --btn-ink: #ffffff;
+  --danger: #8a1220;
+  --danger-soft: #f3d3d8;
+  --gray-fill: rgba(10, 16, 23, 0.18);
+  --sun: #8a1220;
+  --sat: #1f4fa8;
+  --multi: #0a1017;
+  --fa: 0.5;
+  --ca: 0.92;
+  --r: 8px;
+  --rc: 6px;
+  color-scheme: light;
+}
 body[data-theme="navy"] {
   --page: #e9edef;
   --shell: #0a1a4a;
@@ -24,15 +53,12 @@ body[data-theme="navy"] {
   --danger: #6e0c22;
   --danger-soft: #ffd9de;
   --gray-fill: rgba(10, 18, 48, 0.16);
+  --cell: #f4f7fb;
   --fa: 0.5;
   --ca: 0.92;
   --r: 8px;
   --rc: 6px;
   color-scheme: light;
-}
-body[data-theme="navy"],
-body:not([data-theme]) {
-  --cell: #f4f7fb;
 }
 body[data-theme="beige"] {
   --page: #cbba9c;
@@ -1397,6 +1423,7 @@ body:not([data-theme]) .wk-sat {
 /* ===== 로그인: 달력(슬레이트) 모양 ===== */
 .slate {
   position: relative;
+  isolation: isolate;
   width: 100%;
   max-width: 400px;
   margin-top: 48px;
@@ -1404,11 +1431,14 @@ body:not([data-theme]) .wk-sat {
 .slate-top {
   position: relative;
   padding: 26px 28px 20px;
-  color: var(--ink);
-  background: var(--card);
+  color: #eef2f5;
+  background: #0a1017;
   border-radius: 22px 22px 0 0;
   transform-origin: 0% 100%;
   transition: transform 0.36s cubic-bezier(0.55, 0, 0.95, 0.55);
+}
+.slate-top .muted {
+  color: #b9c8dc;
 }
 .slate-top.open {
   transform: rotate(-8deg);
@@ -1451,7 +1481,8 @@ body:not([data-theme]) .wk-sat {
   top: -32px;
   width: 38px;
   height: 32px;
-  background: var(--card);
+  background: #0a1017;
+  box-shadow: 0 0 0 5px #eef2f5;
   border-radius: 19px 19px 0 0;
 }
 .slate-ring::after {
@@ -1461,41 +1492,47 @@ body:not([data-theme]) .wk-sat {
   right: 0;
   bottom: 0;
   height: 3px;
-  background: var(--shell);
+  background: #0a1017;
 }
 .slate-bot {
   margin-top: 14px;
   padding: 24px 28px 28px;
-  color: #fff;
-  background: var(--shell);
+  color: #0a1017;
+  background: #c6d0dc;
   border-radius: 0 0 22px 22px;
 }
 .slate-bot .tabs {
-  background: rgba(255, 255, 255, 0.14);
+  background: #97a3b3;
 }
 .slate-bot .tab {
-  color: rgba(255, 255, 255, 0.8);
+  color: #0a1017;
+  font-weight: 800;
 }
 .slate-bot .tab:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.3);
 }
 .slate-bot .tab.active,
 .slate-bot .tab.active:hover:not(:disabled) {
-  background: var(--card);
-  color: var(--ink);
+  background: #0a1017;
+  color: #ffffff;
+}
+.slate-bot input {
+  color: #0a1017;
+  background: #f0f5f7;
+  border: 1.5px solid #0a1017;
 }
 .slate-bot .btn-primary {
-  color: var(--ink);
-  background: var(--card);
-  border-color: var(--card);
+  color: #ffffff;
+  background: #0a1017;
+  border-color: #0a1017;
 }
 .slate-bot .btn-primary:hover:not(:disabled) {
-  background: var(--accent-soft);
-  border-color: var(--accent-soft);
+  background: #26323f;
+  border-color: #26323f;
 }
 .slate-bot .btn-primary:disabled {
   color: rgba(255, 255, 255, 0.85);
-  background: rgba(255, 255, 255, 0.28);
+  background: #5a6676;
   border-color: transparent;
 }
 .slate-msg {
@@ -1534,28 +1571,64 @@ body[data-size="120"] { zoom: 1.2; }
 body[data-size="130"] { zoom: 1.3; }
 
 /* ===== 달력 시간대 픽토그램 ===== */
-.pict {
+.cal {
+  --ps: 20px;
+}
+@media (max-width: 700px) {
+  .cal {
+    --ps: 11px;
+  }
+}
+.pict3 {
   align-self: center;
   justify-self: start;
+  display: grid;
+  grid-template-columns: repeat(3, var(--ps));
+  gap: 2px;
   margin-left: 6px;
   z-index: 2;
 }
 .pg {
+  grid-row: 1;
   display: block;
-  width: 18px;
-  height: 18px;
+  width: var(--ps);
+  height: var(--ps);
   background: var(--pc);
   -webkit-mask: var(--pimg) center / contain no-repeat;
   mask: var(--pimg) center / contain no-repeat;
+  filter: drop-shadow(0 0 1px var(--cell, var(--card))) drop-shadow(0 0 1px var(--cell, var(--card)));
+}
+.pbar {
+  grid-row: 1;
+  grid-column: 2;
+  align-self: center;
+  height: 8px;
+  margin: 0 -2px;
+  background: rgba(110, 120, 135, 0.4);
+  border-radius: 4px;
+}
+.pict-cud {
+  grid-row: 2 / 5;
+  align-self: center;
+  justify-self: start;
+  display: flex;
+  gap: 4px;
+  margin-left: 6px;
+  z-index: 2;
 }
 .pg.orig {
+  grid-row: auto;
+  width: 36px;
+  height: 36px;
   background: var(--pimg) center / contain no-repeat;
   -webkit-mask: none;
   mask: none;
-  width: 20px;
-  height: 20px;
+  filter: none;
   border-radius: 999px;
-  box-shadow: 0 0 0 2px #fff;
+  box-shadow: none;
+}
+.pict-cud.onfill .pg.orig {
+  background: var(--pimg) center / 72% no-repeat #fff;
 }
 .cud-x {
   grid-row: 1 / 6;
@@ -1564,26 +1637,54 @@ body[data-size="130"] { zoom: 1.3; }
   margin: 0 5px 5px 0;
   z-index: 2;
 }
-.cud-legend {
+.nav-slot {
+  flex: 1;
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: 1px solid var(--line);
-  font-size: 13px;
-  font-weight: 700;
+  justify-content: center;
+  min-width: 0;
 }
-.cud-legend span {
+.cud-legend-nav {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  font-size: 14px;
+  font-weight: 800;
 }
-.cud-legend i {
+.cud-legend-nav i.sq {
   display: inline-block;
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
   border-radius: 3px;
+}
+.cud-legend-nav .pg.orig {
+  width: 24px;
+  height: 24px;
+}
+.cud-legend-nav .gap {
+  width: 8px;
+}
+button.mix,
+button.mix:hover:not(:disabled) {
+  border: 2px dashed var(--ink);
+  background: color-mix(in srgb, var(--btn-bg) 16%, var(--card));
+}
+.seg button:disabled {
+  opacity: 0.45;
+}
+.set-prev-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.icon-prev {
+  display: flex;
+  gap: 8px;
+}
+.prev-cap {
+  margin: 10px 0 4px;
+  font-size: 12px;
+  font-weight: 700;
 }
 .opt:disabled {
   opacity: 0.45;
@@ -1650,4 +1751,56 @@ body[data-cud="1"] .cal-cell.picked {
   border: 3px solid #000;
   padding: 4px;
   background: #fff3a8;
+}
+
+.slate::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  transform: translate(12px, 10px);
+  background: #ffffff;
+  border-radius: 22px;
+  box-shadow: 0 8px 16px rgba(10, 16, 23, 0.28);
+}
+
+body[data-cud="1"] .sheet-card,
+body[data-cud="1"] .item,
+body[data-cud="1"] .tabs,
+body[data-cud="1"] .card,
+body[data-cud="1"] .panel-flat {
+  border: 2px solid #000;
+}
+body[data-cud="1"] .move-btn {
+  width: 46px;
+  height: 46px;
+  border-radius: 10px;
+  background: #000;
+  color: #fff;
+  border: 2px solid #000;
+}
+body[data-cud="1"] .move-btn svg {
+  width: 28px;
+  height: 28px;
+  stroke-width: 3;
+}
+body[data-cud="1"] .move-btn:hover:not(:disabled) {
+  background: #333;
+  color: #fff;
+}
+body[data-cud="1"] .drag-handle {
+  width: 46px;
+  height: 46px;
+}
+body[data-cud="1"] .drag-handle svg {
+  width: 30px;
+  height: 30px;
+}
+body[data-cud="1"] .cud-x {
+  grid-row: 1 / 6;
+}
+
+/* 고대비 테마: 날짜에 남색 테두리 */
+body[data-theme="pop"] .day-num {
+  text-shadow: 1px 0 0 #1b2743, -1px 0 0 #1b2743, 0 1px 0 #1b2743, 0 -1px 0 #1b2743;
 }

@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import Shell, { Avatar } from "@/components/Shell";
-import { ViewIcon } from "@/components/sheetIcons";
+import { SheetIcon, ViewIcon } from "@/components/sheetIcons";
+import { LANES, cudNodes, pictRows, type Lane } from "@/components/pict";
 import {
   DEFAULT_PROFILE,
   clearProfileCache,
@@ -16,7 +17,8 @@ import {
 } from "@/lib/profile";
 
 const THEMES: { key: Theme; label: string }[] = [
-  { key: "navy", label: "기본" },
+  { key: "mono", label: "기본" },
+  { key: "navy", label: "윈도우" },
   { key: "beige", label: "베이지" },
   { key: "retro", label: "레트로" },
   { key: "pop", label: "고대비" },
@@ -24,6 +26,7 @@ const THEMES: { key: Theme; label: string }[] = [
   { key: "dark", label: "다크" },
 ];
 const THEME_SW: Record<Theme, string[]> = {
+  mono: ["#eef2f5", "#c6d0dc", "#0a1017"],
   navy: ["#e9edef", "#5288f5", "#0a1a4a"],
   beige: ["#cbba9c", "#fbf6ef", "#6b4e3d"],
   retro: ["#b5c9f1", "#fdd6d4", "#4a3c00"],
@@ -33,68 +36,115 @@ const THEME_SW: Record<Theme, string[]> = {
   dark: ["#2a2c31", "#3e4147", "#4f8cff"],
 };
 
-function ThemePreview() {
-  const full = (col: number, span: number, idx: number) => (
-    <div
-      key={`f${col}${idx}`}
-      className="bar-full"
-      style={{
-        gridColumn: `${col} / span ${span}`,
-        backgroundColor: `rgb(var(--p${idx}) / var(--fa))`,
-      }}
-    />
-  );
-  const chip = (col: number, span: number, row: number, bg: string) => (
-    <div
-      key={`c${col}${row}`}
-      className="bar-chip"
-      style={{
-        gridColumn: `${col} / span ${span}`,
-        gridRow: row,
-        background: bg,
-        marginLeft: 5,
-        marginRight: 5,
-        borderRadius: 999,
-      }}
-    />
-  );
-  const col = (i: number) => `rgb(var(--p${i}) / var(--ca))`;
-  const stripes = `repeating-linear-gradient(135deg, ${col(1)} 0px 10px, ${col(2)} 10px 20px)`;
-  const weeks: { days: number[]; bars: React.ReactNode[] }[] = [
-    {
-      days: [1, 2, 3, 4, 5, 6, 7],
-      bars: [
-        full(1, 2, 1),
-        full(4, 1, 2),
-        chip(5, 2, 2, col(3)),
+type Sample = { day: number; full?: number; users?: { u: number; lanes: Lane[] }[] };
+const SAMPLE: Sample[][] = [
+  [
+    { day: 1, full: 1 },
+    { day: 2, users: [{ u: 2, lanes: ["day"] }] },
+    { day: 3, users: [{ u: 3, lanes: ["dawn", "day"] }, { u: 4, lanes: ["dawn", "night"] }] },
+    { day: 4, users: [{ u: 1, lanes: ["night"] }] },
+    { day: 5, full: 2 },
+    { day: 6, users: [{ u: 1, lanes: ["day"] }, { u: 2, lanes: ["day"] }, { u: 3, lanes: ["day"] }] },
+    { day: 7, users: [] },
+  ],
+];
+
+function ThemePreview({ prefs }: { prefs: Prefs }) {
+  const cud = prefs.cud;
+  const pict = prefs.marks === "pict";
+  const cols = Array.from({ length: 7 }, (_, i) => i);
+  const week = SAMPLE[0];
+  const bars: React.ReactNode[] = [];
+  week.forEach((d, c) => {
+    const users = d.users ?? [];
+    const n = d.full ? 1 : users.length;
+    if (cud) {
+      const lanes = LANES.filter((l) => users.some((x) => x.lanes.includes(l)));
+      bars.push(...cudNodes(c, lanes, users.length, !!d.full, `c${c}`));
+      return;
+    }
+    if (d.full) {
+      bars.push(
         <div
-          key="g"
-          className="bar-full bar-gray"
-          style={{ gridColumn: "7 / span 1" }}
-        />,
-      ],
-    },
-    {
-      days: [8, 9, 10, 11, 12, 13, 14],
-      bars: [chip(1, 3, 2, stripes), full(5, 1, 3), full(6, 1, 1), chip(2, 2, 3, col(2))],
-    },
-  ];
+          key={`f${c}`}
+          className="bar-full"
+          style={{
+            gridColumn: `${c + 1} / span 1`,
+            backgroundColor: `rgb(var(--p${d.full}) / var(--fa))`,
+          }}
+        />
+      );
+      return;
+    }
+    if (n === 0) return;
+    if (pict) {
+      bars.push(
+        ...pictRows(
+          c,
+          users.map((x) => ({ id: String(x.u), lanes: x.lanes, color: `rgb(var(--p${x.u}))` })),
+          "var(--multi)",
+          `p${c}`
+        )
+      );
+      return;
+    }
+    LANES.forEach((lane, li) => {
+      const here = users.filter((x) => x.lanes.includes(lane));
+      if (here.length === 0) return;
+      const cs = here.map((x) => `rgb(var(--p${x.u}) / var(--ca))`);
+      bars.push(
+        <div
+          key={`b${c}${lane}`}
+          className="bar-chip"
+          style={{
+            gridColumn: `${c + 1} / span 1`,
+            gridRow: li + 2,
+            background:
+              cs.length === 1
+                ? cs[0]
+                : `repeating-linear-gradient(135deg, ${cs
+                    .map((x, i) => `${x} ${i * 10}px ${(i + 1) * 10}px`)
+                    .join(", ")})`,
+            marginLeft: 5,
+            marginRight: 5,
+            borderRadius: 999,
+          }}
+        />
+      );
+    });
+  });
   return (
     <div className="preview">
+      <p className="prev-cap">미리보기</p>
       <div className="cal mini">
-        {weeks.map((w, wi) => (
-          <div key={wi} className="week">
-            <div className="week-cells">
-              {w.days.map((d) => (
-                <div key={d} className={`cal-cell ${d === 11 ? "selected" : ""}`}>
-                  <span className="day-num">{d}</span>
-                </div>
-              ))}
-            </div>
-            <div className="week-bars">{w.bars}</div>
+        <div className="week">
+          <div className="week-cells">
+            {cols.map((c) => (
+              <div
+                key={c}
+                className={`cal-cell ${c === 6 ? "selected" : ""} ${
+                  cud && week[c].full ? "cud-fill" : ""
+                }`}
+                style={
+                  cud && week[c].full
+                    ? { backgroundColor: c === 0 ? "rgb(53 161 107)" : "rgb(0 65 255)" }
+                    : undefined
+                }
+              >
+                <span className="day-num">{week[c].day}</span>
+              </div>
+            ))}
           </div>
-        ))}
+          <div className="week-bars">{bars}</div>
+        </div>
       </div>
+      <p className="muted mt-2 text-xs">
+        {cud
+          ? "초록 칸은 1명, 파랑 칸은 2명 이상이 하루종일 불가능한 날이며, 원 안의 X는 일부 시간만 불가능한 날입니다."
+          : pict
+            ? "1일·5일은 하루종일 불가, 3일은 두 사람의 새벽/낮/밤 불가, 6일은 3명이 겹친 낮 불가입니다."
+            : "1일·5일은 하루종일 불가, 3일은 두 사람의 새벽/낮/밤 불가, 6일은 3명이 겹친 낮 불가입니다."}
+      </p>
     </div>
   );
 }
@@ -329,9 +379,7 @@ export default function SettingsPage() {
               </button>
               <button
                 className={profile.prefs.cud ? "active" : ""}
-                onClick={() =>
-                  setPref({ cud: true, size: Math.max(110, profile.prefs.size) as Prefs["size"] })
-                }
+                onClick={() => setPref({ cud: true })}
               >
                 켜기
               </button>
@@ -348,12 +396,8 @@ export default function SettingsPage() {
               {([100, 110, 120, 130] as const).map((n) => (
                 <button
                   key={n}
-                  className={
-                    (profile.prefs.cud ? Math.max(110, profile.prefs.size) : profile.prefs.size) === n
-                      ? "active"
-                      : ""
-                  }
-                  disabled={profile.prefs.cud && n < 110}
+                  className={profile.prefs.size === n ? "active" : ""}
+                  disabled={profile.prefs.cud}
                   onClick={() => setPref({ size: n })}
                 >
                   {n}%
@@ -362,42 +406,29 @@ export default function SettingsPage() {
             </div>
           </div>
           <div className="ctl">
-            <span className="ctl-label">calendar marks</span>
-            <div className="seg seg-wide">
-              <button
-                className={profile.prefs.marks === "bar" ? "active" : ""}
-                onClick={() => setPref({ marks: "bar" })}
-              >
-                막대
-              </button>
-              <button
-                className={profile.prefs.marks === "pict" ? "active" : ""}
-                onClick={() => setPref({ marks: "pict" })}
-              >
-                픽토그램
-              </button>
-            </div>
-            <p className="muted mt-1 text-xs">
-              {profile.prefs.marks === "pict"
-                ? "새벽, 낮, 밤 불가가 작은 그림으로 표시됩니다. 둘 이상이 겹치면 가장 진한 색으로 표시됩니다."
-                : "새벽, 낮, 밤 불가가 색 막대로 표시됩니다."}
-            </p>
-          </div>
-          <div className="ctl">
             <span className="ctl-label">sheet icon</span>
+            <div className="set-prev-wrap">
             <div className="seg seg-wide">
               <button
+                disabled={profile.prefs.cud}
                 className={profile.prefs.icon === "light" ? "active" : ""}
                 onClick={() => setPref({ icon: "light" })}
               >
                 옅은 배경
               </button>
               <button
+                disabled={profile.prefs.cud}
                 className={profile.prefs.icon === "solid" ? "active" : ""}
                 onClick={() => setPref({ icon: "solid" })}
               >
                 진한 배경
               </button>
+            </div>
+            <div className="icon-prev">
+              <SheetIcon icon="calendar" color={2} size={36} />
+              <SheetIcon icon="bolt" color={5} size={36} />
+              <SheetIcon icon="home" color={4} size={36} />
+            </div>
             </div>
           </div>
           <div className="ctl">
@@ -442,6 +473,30 @@ export default function SettingsPage() {
             </div>
           </div>
           <div className="ctl">
+            <span className="ctl-label">calendar marks</span>
+            <div className="seg seg-wide">
+              <button
+                disabled={profile.prefs.cud}
+                className={profile.prefs.marks === "bar" ? "active" : ""}
+                onClick={() => setPref({ marks: "bar" })}
+              >
+                막대
+              </button>
+              <button
+                disabled={profile.prefs.cud}
+                className={profile.prefs.marks === "pict" ? "active" : ""}
+                onClick={() => setPref({ marks: "pict" })}
+              >
+                픽토그램
+              </button>
+            </div>
+            <p className="muted mt-1 text-xs">
+              {profile.prefs.marks === "pict"
+                ? "새벽, 낮, 밤 불가가 작은 그림으로 표시됩니다. 둘 이상이 겹치면 가장 진한 색으로 표시됩니다."
+                : "새벽, 낮, 밤 불가가 색 막대로 표시됩니다."}
+            </p>
+          </div>
+          <div className="ctl">
             <span className="ctl-label">sheet list</span>
             <div className="seg">
               <button
@@ -463,7 +518,7 @@ export default function SettingsPage() {
           <p className="muted mt-2 text-xs">
             {msg.look || "누르면 바로 적용됩니다. 테마와 색은 내 화면에만 적용됩니다."}
           </p>
-          <ThemePreview />
+          <ThemePreview prefs={profile.prefs} />
         </section>
 
         <section className="panel-flat set-account">
