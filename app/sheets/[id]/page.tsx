@@ -21,6 +21,7 @@ type Sheet = {
   palette: number;
   icon: string | null;
   color: number | null;
+  invites_on: boolean | null;
 };
 type Member = { user_id: string; nickname: string; color_idx: number };
 type Entry = {
@@ -137,6 +138,16 @@ export default function SheetPage() {
     setSheet({ ...sheet, name: newName });
   }
 
+  async function toggleInvites(next: boolean) {
+    if (!sheet) return;
+    setSheet({ ...sheet, invites_on: next });
+    const { error } = await supabase
+      .from("sheets")
+      .update({ invites_on: next })
+      .eq("id", id);
+    if (error) setPageMsg("초대 설정을 저장하지 못했어요.");
+  }
+
   async function changeIcon(p: SheetPref) {
     if (!sheet) return;
     setSheet({ ...sheet, icon: p.icon, color: p.color });
@@ -174,7 +185,7 @@ export default function SheetPage() {
 
       const { data, error } = await supabase
         .from("sheets")
-        .select("name, code, max_members, owner_id, theme, palette, icon, color")
+        .select("name, code, max_members, owner_id, theme, palette, icon, color, invites_on")
         .eq("id", id)
         .single();
       if (error || !data) return setError("시트를 찾을 수 없어요.");
@@ -545,27 +556,29 @@ export default function SheetPage() {
           <Link href="/sheets" className="muted text-sm">
             ← 내 시트 목록
           </Link>
-          <div className="mt-1 flex items-start justify-between gap-2">
-            <div className="sheet-head">
-              {isOwner ? (
-                <button
-                  type="button"
-                  className="sicon-btn"
-                  title="눌러서 아이콘 변경"
-                  onClick={() => setIconOpen((v) => !v)}
-                >
-                  <SheetIcon {...prefFrom(id, sheet.icon, sheet.color)} size={40} />
-                </button>
-              ) : (
+          <div className="sheet-head mt-1">
+            {isOwner ? (
+              <button
+                type="button"
+                className="sicon-btn"
+                title="눌러서 아이콘 변경"
+                onClick={() => setIconOpen((v) => !v)}
+              >
                 <SheetIcon {...prefFrom(id, sheet.icon, sheet.color)} size={40} />
-              )}
-              <h1 className="sheet-title">{sheet.name}</h1>
-              {isOwner && (
-                <button className="btn-sm" onClick={renameSheet}>
-                  이름 변경
-                </button>
-              )}
-            </div>
+              </button>
+            ) : (
+              <SheetIcon {...prefFrom(id, sheet.icon, sheet.color)} size={40} />
+            )}
+            <h1 className="sheet-title" title={sheet.name}>
+              {sheet.name}
+            </h1>
+          </div>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {isOwner && (
+              <button className="btn-sm" onClick={renameSheet}>
+                이름 변경
+              </button>
+            )}
             <button className="btn-sm btn-danger" onClick={leaveSheet}>
               나가기
             </button>
@@ -607,7 +620,13 @@ export default function SheetPage() {
               </span>
             ))}
           </div>
-          {isOwner && <InvitePanel sheetId={id} />}
+          {isOwner && (
+            <InvitePanel
+              sheetId={id}
+              invitesOn={sheet.invites_on !== false}
+              onToggle={toggleInvites}
+            />
+          )}
 
           {pageMsg && <p className="msg-err mt-2">{pageMsg}</p>}
 
@@ -804,7 +823,7 @@ export default function SheetPage() {
               <h2 className="card-title">{month + 1}월 메모</h2>
               <span className="muted text-xs">{personalMsg}</span>
             </div>
-            <ul className="mt-3 flex flex-col gap-3">
+            <ul className="memo-list mt-3">
               {members.map((m) => {
                 const mine = m.user_id === me;
                 const text = mine

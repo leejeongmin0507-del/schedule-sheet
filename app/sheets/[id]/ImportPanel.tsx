@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { PopBox, useSidePop } from "@/components/SidePop";
 
 type Source = {
   sheet_id: string;
@@ -29,7 +30,8 @@ export default function ImportPanel({
   me: string;
   onDone: () => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const pop = useSidePop();
+  const open = pop.open;
   const [sources, setSources] = useState<Source[]>([]);
   const [srcId, setSrcId] = useState("");
   const [futureOnly, setFutureOnly] = useState(true);
@@ -178,14 +180,14 @@ export default function ImportPanel({
   return (
     <div className="mt-4">
       <button
-        onClick={() => setOpen(!open)}
+        onClick={(e) => pop.toggle(e.currentTarget)}
         className="rounded border border-gray-400 px-3 py-1 text-sm hover:bg-gray-500/10"
       >
-        {open ? "닫기" : "다른 시트에서 불가 일정 가져오기"}
+        {open ? "닫기" : "다른 시트에서 가져오기"}
       </button>
 
       {open && (
-        <div className="mt-3 rounded border border-gray-500/40 p-4">
+        <PopBox pos={pop.pos} onClose={pop.close}>
           {sources.length === 0 ? (
             <p className="text-sm text-gray-500">
               가져올 다른 시트가 없어요. 1인 시트를 하나 만들어서 평소 불가
@@ -255,7 +257,7 @@ export default function ImportPanel({
               </p>
             </>
           )}
-        </div>
+        </PopBox>
       )}
     </div>
   );

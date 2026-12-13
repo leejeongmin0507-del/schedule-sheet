@@ -60,10 +60,12 @@ export default function SheetsPage() {
   const [message, setMessage] = useState("");
   const [order, setOrder] = useState<Record<string, number>>({});
   const [reorder, setReorder] = useState(false);
-  const [editing, setEditing] = useState<string | null>(null);
+  const [editing, setEditing] = useState<{ id: string; x: number; y: number } | null>(null);
   const [invites, setInvites] = useState<Invite[]>([]);
   const [inviteNick, setInviteNick] = useState<Record<string, string>>({});
   const [inviteMsg, setInviteMsg] = useState("");
+  const [dragId, setDragId] = useState<string | null>(null);
+  const [overId, setOverId] = useState<string | null>(null);
 
   const load = useCallback(async (uid: string) => {
     const { data } = await supabase
@@ -183,6 +185,17 @@ export default function SheetsPage() {
     return px - py;
   });
 
+  function openPicker(id: string, el: HTMLElement) {
+    if (editing?.id === id) return setEditing(null);
+    const b = el.getBoundingClientRect();
+    const W = 270;
+    const H = 230;
+    const x = Math.max(8, Math.min(b.left, window.innerWidth - W - 8));
+    let y = b.bottom + 6;
+    if (y + H > window.innerHeight) y = Math.max(8, b.top - H - 6);
+    setEditing({ id, x, y });
+  }
+
   function prefOf(r: Row): SheetPref {
     return prefFrom(r.sheet_id, r.sheets?.icon, r.sheets?.color);
   }
@@ -216,6 +229,49 @@ export default function SheetsPage() {
       { onConflict: "user_id,sheet_id" }
     );
     if (error) setMessage("순서를 저장하지 못했어요. SQL을 실행했는지 확인해 주세요.");
+  }
+
+  async function dropOn(targetId: string) {
+    if (!dragId || dragId === targetId) return;
+    const ids = sorted.map((r) => r.sheet_id);
+    const from = ids.indexOf(dragId);
+    const to = ids.indexOf(targetId);
+    if (from < 0 || to < 0) return;
+    ids.splice(from, 1);
+    ids.splice(to, 0, dragId);
+    const map: Record<string, number> = {};
+    ids.forEach((id, k) => (map[id] = k));
+    setOrder(map);
+    const { error } = await supabase.from("sheet_order").upsert(
+      ids.map((id, k) => ({ user_id: me, sheet_id: id, pos: k })),
+      { onConflict: "user_id,sheet_id" }
+    );
+    if (error) setMessage("순서를 저장하지 못했어요. SQL을 실행했는지 확인해 주세요.");
+  }
+
+  function dragProps(id: string) {
+    return {
+      draggable: true,
+      onDragStart: (e: React.DragEvent) => {
+        setDragId(id);
+        e.dataTransfer.effectAllowed = "move";
+        e.dataTransfer.setData("text/plain", id);
+      },
+      onDragOver: (e: React.DragEvent) => {
+        e.preventDefault();
+        if (overId !== id) setOverId(id);
+      },
+      onDrop: (e: React.DragEvent) => {
+        e.preventDefault();
+        dropOn(id);
+        setDragId(null);
+        setOverId(null);
+      },
+      onDragEnd: () => {
+        setDragId(null);
+        setOverId(null);
+      },
+    };
   }
 
   async function setView(v: "card" | "list") {
@@ -271,41 +327,37 @@ export default function SheetsPage() {
                 {sorted.map((r) => {
                   const isOwner = r.sheets?.owner_id === me;
                   return (
-                    <li key={r.sheet_id} className="sheet-card">
+                    <li
+                      key={r.sheet_id}
+                      className={`sheet-card ${dragId === r.sheet_id ? "dragging" : ""} ${overId === r.sheet_id && dragId !== r.sheet_id ? "drop-over" : ""}`}
+                      {...dragProps(r.sheet_id)}
+                    >
                       <div className="sheet-head">
                         {isOwner ? (
                           <button
                             type="button"
                             className="sicon-btn"
                             title="눌러서 아이콘 변경"
-                            onClick={() =>
-                              setEditing(editing === r.sheet_id ? null : r.sheet_id)
-                            }
+                            onClick={(e) => openPicker(r.sheet_id, e.currentTarget)}
                           >
                             <SheetIcon {...prefOf(r)} size={40} />
                           </button>
                         ) : (
                           <SheetIcon {...prefOf(r)} size={40} />
                         )}
-                        <Link href={`/sheets/${r.sheet_id}`} className="min-w-0 flex-1">
+                        <Link draggable={false} href={`/sheets/${r.sheet_id}`} className="min-w-0 flex-1">
                           <div className="truncate text-base font-bold">
                             {r.sheets?.name}
                           </div>
                         </Link>
                       </div>
-                      <Link href={`/sheets/${r.sheet_id}`} className="sheet-card-body">
+                      <Link draggable={false} href={`/sheets/${r.sheet_id}`} className="sheet-card-body">
                         <div className="muted text-xs">
                           내 닉네임 {r.nickname}
                           <br />
                           최대 {r.sheets?.max_members}명 · 코드 {r.sheets?.code}
                         </div>
                       </Link>
-                      {isOwner && editing === r.sheet_id && (
-                        <IconPicker
-                          value={prefOf(r)}
-                          onChange={(p) => changePref(r, p)}
-                        />
-                      )}
                       {(reorder || isOwner) && (
                         <div className="flex flex-wrap gap-1">
                           {reorder && (
@@ -337,23 +389,25 @@ export default function SheetsPage() {
                 {sorted.map((r) => {
                   const isOwner = r.sheets?.owner_id === me;
                   return (
-                    <li key={r.sheet_id} className="flex flex-col gap-2">
+                    <li
+                      key={r.sheet_id}
+                      className={`flex flex-col gap-2 ${dragId === r.sheet_id ? "dragging" : ""} ${overId === r.sheet_id && dragId !== r.sheet_id ? "drop-over" : ""}`}
+                      {...dragProps(r.sheet_id)}
+                    >
                       <div className="item">
                         {isOwner ? (
                           <button
                             type="button"
                             className="sicon-btn"
                             title="눌러서 아이콘 변경"
-                            onClick={() =>
-                              setEditing(editing === r.sheet_id ? null : r.sheet_id)
-                            }
+                            onClick={(e) => openPicker(r.sheet_id, e.currentTarget)}
                           >
                             <SheetIcon {...prefOf(r)} size={40} />
                           </button>
                         ) : (
                           <SheetIcon {...prefOf(r)} size={40} />
                         )}
-                        <Link href={`/sheets/${r.sheet_id}`}>
+                        <Link draggable={false} href={`/sheets/${r.sheet_id}`}>
                           <div className="truncate text-base font-bold">
                             {r.sheets?.name}
                           </div>
@@ -383,12 +437,6 @@ export default function SheetsPage() {
                           )}
                         </div>
                       </div>
-                      {isOwner && editing === r.sheet_id && (
-                        <IconPicker
-                          value={prefOf(r)}
-                          onChange={(p) => changePref(r, p)}
-                        />
-                      )}
                     </li>
                   );
                 })}
@@ -448,7 +496,6 @@ export default function SheetsPage() {
               <span className="ctl-label mt-1">시트 아이콘</span>
               <div className="flex items-center gap-2">
                 <SheetIcon {...newPref} size={40} />
-                <span className="muted text-xs">아래에서 고르면 시트 목록에 이 모양으로 나와요</span>
               </div>
               <IconPicker value={newPref} onChange={setNewPref} />
               <button className="btn-primary py-2">만들기</button>
@@ -475,8 +522,7 @@ export default function SheetsPage() {
           )}
         </section>
 
-        {profile.allow_invites && (
-          <section className="panel-flat h-fit">
+        <section className="panel-flat h-fit">
             <h2 className="card-title">Invitations</h2>
             {inviteMsg && <p className="msg-err mt-2">{inviteMsg}</p>}
             {shownInvites.length === 0 ? (
@@ -510,10 +556,22 @@ export default function SheetsPage() {
                 ))}
               </ul>
             )}
-          </section>
-        )}
+        </section>
         </div>
       </div>
+      {editing &&
+        (() => {
+          const r = rows.find((x) => x.sheet_id === editing.id);
+          if (!r) return null;
+          return (
+            <>
+              <div className="pop-back" onClick={() => setEditing(null)} />
+              <div className="pop" style={{ left: editing.x, top: editing.y }}>
+                <IconPicker value={prefOf(r)} onChange={(p) => changePref(r, p)} />
+              </div>
+            </>
+          );
+        })()}
     </Shell>
   );
 }
