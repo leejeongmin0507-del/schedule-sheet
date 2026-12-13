@@ -48,6 +48,7 @@ export default function PersonalPage() {
   const [events, setEvents] = useState<PEvent[]>([]);
   const [showPersonal, setShowPersonal] = useState(true);
   const [hidden, setHidden] = useState<string[]>([]);
+  const [viewLoaded, setViewLoaded] = useState(false);
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
 
   const [title, setTitle] = useState("");
@@ -65,6 +66,15 @@ export default function PersonalPage() {
       if (!data.session) return router.replace("/");
       const uid = data.session.user.id;
       setMe(uid);
+      try {
+        const raw = localStorage.getItem(`ss-personal-view-${uid}`);
+        if (raw) {
+          const v = JSON.parse(raw);
+          if (typeof v.showPersonal === "boolean") setShowPersonal(v.showPersonal);
+          if (Array.isArray(v.hidden)) setHidden(v.hidden.filter((x: unknown) => typeof x === "string"));
+        }
+      } catch {}
+      setViewLoaded(true);
       const { data: rows } = await supabase
         .from("members")
         .select("sheet_id, sheets(name, icon, color)")
@@ -81,6 +91,16 @@ export default function PersonalPage() {
       setSheets(list);
     });
   }, [router]);
+
+  useEffect(() => {
+    if (!viewLoaded || !me) return;
+    try {
+      localStorage.setItem(
+        `ss-personal-view-${me}`,
+        JSON.stringify({ showPersonal, hidden })
+      );
+    } catch {}
+  }, [viewLoaded, me, showPersonal, hidden]);
 
   const loadMonth = useCallback(async () => {
     if (!me) return;
@@ -357,7 +377,29 @@ export default function PersonalPage() {
 
         <aside className="p-side">
           <section className="card">
-            <h2 className="card-title">표시할 일정</h2>
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="card-title">표시할 일정</h2>
+              <div className="flex gap-2">
+                <button
+                  className="btn-sm"
+                  onClick={() => {
+                    setShowPersonal(true);
+                    setHidden([]);
+                  }}
+                >
+                  전체 선택
+                </button>
+                <button
+                  className="btn-sm"
+                  onClick={() => {
+                    setShowPersonal(false);
+                    setHidden(sheets.map((x) => x.id));
+                  }}
+                >
+                  전체 해제
+                </button>
+              </div>
+            </div>
             <div className="p-checks mt-2">
               <label className="p-check">
                 <input
@@ -381,7 +423,7 @@ export default function PersonalPage() {
               ))}
             </div>
             <p className="muted mt-2 text-xs">
-              시트 일정은 각 시트에서 내가 입력한 불가 일정입니다.
+              본인 일정만 표시됩니다.
             </p>
           </section>
 
