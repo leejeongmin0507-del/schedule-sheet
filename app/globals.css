@@ -1381,15 +1381,7 @@ input[type="checkbox"] {
     transform: rotate(-28deg);
     animation-timing-function: cubic-bezier(0.7, 0, 1, 0.5);
   }
-  54% {
-    transform: rotate(0);
-    animation-timing-function: ease-out;
-  }
-  60% {
-    transform: rotate(-5deg);
-    animation-timing-function: ease-in;
-  }
-  66%,
+  54%,
   100% {
     transform: rotate(0);
   }
