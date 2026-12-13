@@ -1445,12 +1445,3 @@ input[type="checkbox"] {
 .slate-note {
   color: rgba(255, 255, 255, 0.72);
 }
-@media (prefers-reduced-motion: reduce) {
-  .slate-top,
-  .slate-top.open {
-    transition: none;
-  }
-  .slate-top.clap {
-    animation: none;
-  }
-}
