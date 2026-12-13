@@ -1,125 +1,137 @@
 @import "tailwindcss";
 
-/* ===== 테마 (화면 바탕 색) ===== */
+/* ===== 테마 (화면 바탕 색) =====
+   card = 위쪽 바·큰 패널, surface = 화면 바탕, tile = 시트 카드·입력칸, cell = 달력 칸 */
 :root,
 body[data-theme="navy"] {
-  --page: #c3cde0;
-  --shell: #0f1e3a;
-  --shell-hover: #1e2f4f;
-  --surface: #e9edf5;
-  --card: #ffffff;
-  --line: #d3dae7;
-  --ink: #0f1e3a;
-  --muted: #66738d;
-  --accent: #1e2f4f;
-  --accent-soft: #d5ddec;
+  --page: #e9edef;
+  --shell: #0a1a4a;
+  --shell-hover: #172a66;
+  --surface: #e9edef;
+  --card: #5288f5;
+  --line: #9db6e8;
+  --ink: #0a1230;
+  --muted: #17275a;
+  --accent: #0a1a4a;
+  --accent-soft: #a9c2f7;
   --accent-ink: #ffffff;
-  --btn-bg: #0f1e3a;
-  --btn-hover: #243a63;
+  --btn-bg: #0a1a4a;
+  --btn-hover: #1b2f78;
   --btn-ink: #ffffff;
-  --danger: #c2263f;
-  --danger-soft: #ffdce1;
-  --gray-fill: rgba(15, 30, 58, 0.16);
+  --danger: #6e0c22;
+  --danger-soft: #ffd9de;
+  --gray-fill: rgba(10, 18, 48, 0.16);
   --fa: 0.26;
   --ca: 0.85;
   --r: 8px;
   --rc: 6px;
   color-scheme: light;
 }
+body[data-theme="navy"],
+body:not([data-theme]) {
+  --cell: #f4f7fb;
+}
 body[data-theme="beige"] {
-  --page: #e6d5c1;
-  --shell: #4a372c;
+  --page: #cbba9c;
+  --shell: #3a2b22;
   --shell-hover: #5c473a;
-  --surface: #f3e9dd;
+  --surface: #cbba9c;
   --card: #fbf6ef;
-  --line: #e3d4c2;
+  --line: #dccfb8;
   --ink: #3a2b22;
-  --muted: #8a7463;
-  --accent: #a67c52;
-  --accent-soft: #efdfca;
+  --muted: #5f4d3b;
+  --accent: #6b4e3d;
+  --accent-soft: #e8dac2;
   --accent-ink: #ffffff;
   --btn-bg: #6b4e3d;
   --btn-hover: #85634f;
   --btn-ink: #ffffff;
-  --danger: #c2263f;
-  --danger-soft: #ffdce1;
+  --danger: #9c2f1f;
+  --danger-soft: #f3d3ca;
   --gray-fill: rgba(74, 55, 44, 0.16);
 }
 body[data-theme="retro"] {
-  --page: #dcc9a9;
-  --shell: #1d1d1b;
-  --shell-hover: #33332f;
-  --surface: #e8dbc0;
-  --card: #f4ecda;
-  --line: #cdb98f;
-  --ink: #1d1d1b;
-  --muted: #7a6d55;
-  --accent: #4e6851;
-  --accent-soft: #d3dac6;
+  --page: #b5c9f1;
+  --shell: #4a3c00;
+  --shell-hover: #6a5710;
+  --surface: #b5c9f1;
+  --card: #fdd6d4;
+  --line: #d4a8b4;
+  --ink: #2a2418;
+  --muted: #5d513f;
+  --accent: #4a3c00;
+  --accent-soft: #f7e3b0;
   --accent-ink: #ffffff;
-  --btn-bg: #b83a2d;
-  --btn-hover: #cf4b3d;
+  --btn-bg: #4a3c00;
+  --btn-hover: #6a5710;
   --btn-ink: #ffffff;
-  --danger: #8f1f16;
-  --danger-soft: #f0cfc7;
-  --gray-fill: rgba(60, 48, 24, 0.18);
+  --danger: #a3162c;
+  --danger-soft: #ffd3d6;
+  --gray-fill: rgba(42, 36, 24, 0.16);
+  --cell: #fff1f0;
 }
 body[data-theme="pop"] {
-  --page: #f4c9a6;
-  --shell: #1a1a1a;
-  --shell-hover: #32734e;
-  --surface: #fbf3ea;
-  --card: #ffffff;
-  --line: #e4cbb4;
-  --ink: #2a1c13;
-  --muted: #8a6c58;
-  --accent: #ef8d53;
-  --accent-soft: #fbd9bf;
-  --accent-ink: #1a1a1a;
-  --btn-bg: #1a1a1a;
-  --btn-hover: #32734e;
-  --btn-ink: #ffffff;
-  --danger: #d4172b;
-  --danger-soft: #ffd9dd;
-  --gray-fill: rgba(84, 60, 45, 0.18);
+  --page: #1b2743;
+  --shell: #0f1830;
+  --shell-hover: #24335a;
+  --surface: #1b2743;
+  --card: #9b332e;
+  --line: #c98a3a;
+  --ink: #f6d568;
+  --muted: #e9bd60;
+  --accent: #f6d768;
+  --accent-soft: #c2544a;
+  --accent-ink: #1b2743;
+  --btn-bg: #f6d768;
+  --btn-hover: #ffe58a;
+  --btn-ink: #1b2743;
+  --danger: #ffb4a8;
+  --danger-soft: #6b2320;
+  --gray-fill: rgba(255, 255, 255, 0.16);
+  --cell: #1b2743;
+  --fa: 0.34;
+  --ca: 0.85;
+  color-scheme: dark;
 }
 body[data-theme="ember"] {
-  --page: #ebebec;
-  --shell: #333639;
-  --shell-hover: #4a4d51;
-  --surface: #f5f5f5;
-  --card: #ffffff;
-  --line: #dcdcdd;
-  --ink: #2f3033;
-  --muted: #85868a;
-  --accent: #ff5a00;
-  --accent-soft: #ffe0cf;
-  --accent-ink: #ffffff;
-  --btn-bg: #333639;
-  --btn-hover: #ff5a00;
-  --btn-ink: #ffffff;
-  --danger: #c2263f;
-  --danger-soft: #ffdce1;
-  --gray-fill: rgba(51, 54, 57, 0.16);
-}
-body[data-theme="cream"] {
-  --page: #e5e1d8;
+  --page: #d53525;
   --shell: #1f1f1f;
   --shell-hover: #383838;
-  --surface: #efece5;
+  --surface: #d53525;
   --card: #f8f6f1;
-  --line: #d3cec3;
+  --line: #d6d2c8;
   --ink: #1f1f1f;
-  --muted: #7b766b;
-  --accent: #e03a2b;
-  --accent-soft: #f6d4cf;
+  --muted: #3d3b39;
+  --accent: #d53525;
+  --accent-soft: #f8d9d4;
   --accent-ink: #ffffff;
-  --btn-bg: #e03a2b;
-  --btn-hover: #c92f21;
+  --btn-bg: #d53525;
+  --btn-hover: #e34735;
   --btn-ink: #ffffff;
-  --danger: #a8180d;
-  --danger-soft: #f3d0cb;
-  --gray-fill: rgba(40, 36, 28, 0.16);
+  --danger: #5a0e08;
+  --danger-soft: #f6d6d1;
+  --gray-fill: rgba(31, 31, 31, 0.16);
+  --tile: #8c8a88;
+}
+body[data-theme="cream"] {
+  --page: #8c8a88;
+  --shell: #1f1f1f;
+  --shell-hover: #383838;
+  --surface: #8c8a88;
+  --card: #f8f6f1;
+  --line: #d6d2c8;
+  --ink: #17110f;
+  --muted: #2a1512;
+  --accent: #d53525;
+  --accent-soft: #f8d9d4;
+  --accent-ink: #ffffff;
+  --btn-bg: #d53525;
+  --btn-hover: #e34735;
+  --btn-ink: #ffffff;
+  --danger: #4a0d08;
+  --danger-soft: #f6d6d1;
+  --gray-fill: rgba(31, 31, 31, 0.16);
+  --tile: #d53525;
 }
 body[data-theme="dark"] {
   --page: #2a2c31;
@@ -229,11 +241,16 @@ body[data-theme="dark"] {
   --ca: 0.85;
 }
 /* 다크 테마에서는 어두운 칸 색을 밝은 쪽으로 */
-body[data-theme="dark"][data-pal="1"] { --p2: 227 169 68; --p1: 100 140 210; --p9: 140 130 195; --p3: 224 80 110; }
-body[data-theme="dark"][data-pal="2"] { --p7: 170 125 95; --p10: 150 140 195; --p1: 170 120 112; }
-body[data-theme="dark"][data-pal="3"] { --p1: 100 135 200; --p2: 60 130 220; --p6: 135 145 170; --p10: 205 205 210; }
-body[data-theme="dark"][data-pal="4"] { --p6: 195 205 215; --p5: 165 120 90; --p1: 50 170 110; }
-body[data-theme="dark"][data-pal="6"] {
+body[data-theme="dark"][data-pal="1"],
+body[data-theme="pop"][data-pal="1"] { --p2: 227 169 68; --p1: 100 140 210; --p9: 140 130 195; --p3: 224 80 110; }
+body[data-theme="dark"][data-pal="2"],
+body[data-theme="pop"][data-pal="2"] { --p7: 170 125 95; --p10: 150 140 195; --p1: 170 120 112; }
+body[data-theme="dark"][data-pal="3"],
+body[data-theme="pop"][data-pal="3"] { --p1: 100 135 200; --p2: 60 130 220; --p6: 135 145 170; --p10: 205 205 210; }
+body[data-theme="dark"][data-pal="4"],
+body[data-theme="pop"][data-pal="4"] { --p6: 195 205 215; --p5: 165 120 90; --p1: 50 170 110; }
+body[data-theme="dark"][data-pal="6"],
+body[data-theme="pop"][data-pal="6"] {
   --p1: 240 240 240; --p2: 120 120 120; --p3: 196 196 196;
   --p4: 90 90 90; --p5: 160 160 160; --p6: 60 60 60;
   --p7: 210 210 210; --p8: 105 105 105; --p9: 176 176 176; --p10: 75 75 75;
@@ -367,7 +384,7 @@ a {
   flex-direction: column;
   gap: 10px;
   padding: 14px;
-  background: var(--surface);
+  background: var(--tile, var(--surface));
   border-radius: var(--rc);
 }
 .sheet-card-body {
@@ -418,7 +435,7 @@ a {
   align-items: center;
   gap: 12px;
   padding: 12px 14px;
-  background: var(--surface);
+  background: var(--tile, var(--surface));
   border-radius: 16px;
 }
 .item a {
@@ -525,7 +542,7 @@ button.on:hover:not(:disabled) {
   gap: 4px;
   margin-bottom: 14px;
   padding: 4px;
-  background: var(--surface);
+  background: var(--tile, var(--surface));
   border-radius: 999px;
 }
 .tab {
@@ -595,7 +612,7 @@ select,
 textarea {
   font: inherit;
   color: var(--ink);
-  background: var(--surface);
+  background: var(--tile, var(--surface));
   border: 1px solid var(--line);
   border-radius: 12px;
   padding: 9px 12px;
@@ -677,7 +694,7 @@ input[type="checkbox"] {
   overflow: hidden;
   text-align: left;
   font-weight: 500;
-  background: var(--card);
+  background: var(--cell, var(--card));
   border: 1px solid var(--line);
   border-radius: var(--rc);
 }
@@ -1255,7 +1272,7 @@ input[type="checkbox"] {
   padding: 6px;
   overflow: hidden;
   text-align: left;
-  background: var(--card);
+  background: var(--cell, var(--card));
   border: 1px solid var(--line);
   border-radius: var(--rc);
 }

@@ -14,21 +14,21 @@ import {
 } from "@/lib/profile";
 
 const THEMES: { key: Theme; letter: string; label: string }[] = [
-  { key: "navy", letter: "A", label: "네이비" },
+  { key: "navy", letter: "A", label: "기본" },
   { key: "beige", letter: "B", label: "웜 베이지" },
-  { key: "retro", letter: "C", label: "빈티지 레트로" },
-  { key: "pop", letter: "D", label: "오렌지 팝" },
-  { key: "ember", letter: "E", label: "오렌지 그레이" },
-  { key: "cream", letter: "F", label: "크림 레드" },
+  { key: "retro", letter: "C", label: "레트로" },
+  { key: "pop", letter: "D", label: "고대비" },
+  { key: "ember", letter: "E", label: "레드 그레이 (빨강 바탕)" },
+  { key: "cream", letter: "F", label: "레드 그레이 (회색 바탕)" },
   { key: "dark", letter: "G", label: "다크" },
 ];
 const THEME_SW: Record<Theme, string[]> = {
-  navy: ["#c3cde0", "#ffffff", "#0f1e3a"],
-  beige: ["#e6d5c1", "#fbf6ef", "#a67c52"],
-  retro: ["#dcc9a9", "#4e6851", "#b83a2d"],
-  pop: ["#f4c9a6", "#ef8d53", "#32734e"],
-  ember: ["#ebebec", "#333639", "#ff5a00"],
-  cream: ["#e5e1d8", "#f8f6f1", "#e03a2b"],
+  navy: ["#e9edef", "#5288f5", "#0a1a4a"],
+  beige: ["#cbba9c", "#fbf6ef", "#6b4e3d"],
+  retro: ["#b5c9f1", "#fdd6d4", "#4a3c00"],
+  pop: ["#1b2743", "#9b332e", "#f6d768"],
+  ember: ["#d53525", "#f8f6f1", "#8c8a88"],
+  cream: ["#8c8a88", "#f8f6f1", "#d53525"],
   dark: ["#2a2c31", "#3e4147", "#4f8cff"],
 };
 
