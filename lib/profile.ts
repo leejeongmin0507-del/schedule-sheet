@@ -7,6 +7,7 @@ export type Profile = {
   palette: number;
   avatar_url: string | null;
   list_view: "card" | "list";
+  allow_invites: boolean;
 };
 
 export const DEFAULT_PROFILE: Profile = {
@@ -15,6 +16,7 @@ export const DEFAULT_PROFILE: Profile = {
   palette: 1,
   avatar_url: null,
   list_view: "card",
+  allow_invites: true,
 };
 
 const CACHE_KEY = "ss-profile";
@@ -48,7 +50,7 @@ export function clearProfileCache() {
 export async function loadProfile(uid: string): Promise<Profile> {
   const { data } = await supabase
     .from("profiles")
-    .select("nickname, theme, palette, avatar_url, list_view")
+    .select("nickname, theme, palette, avatar_url, list_view, allow_invites")
     .eq("user_id", uid)
     .maybeSingle();
   return { ...DEFAULT_PROFILE, ...(data ?? {}) } as Profile;

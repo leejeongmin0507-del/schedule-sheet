@@ -18,6 +18,13 @@ import {
   type Profile,
 } from "@/lib/profile";
 
+type Invite = {
+  id: string;
+  sheet_id: string;
+  sheet_name: string;
+  inviter_name: string;
+};
+
 type Row = {
   sheet_id: string;
   nickname: string;
@@ -54,6 +61,9 @@ export default function SheetsPage() {
   const [order, setOrder] = useState<Record<string, number>>({});
   const [reorder, setReorder] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
+  const [invites, setInvites] = useState<Invite[]>([]);
+  const [inviteNick, setInviteNick] = useState<Record<string, string>>({});
+  const [inviteMsg, setInviteMsg] = useState("");
 
   const load = useCallback(async (uid: string) => {
     const { data } = await supabase
@@ -71,6 +81,13 @@ export default function SheetsPage() {
       map[r.sheet_id] = r.pos;
     });
     setOrder(map);
+    const { data: iv } = await supabase
+      .from("sheet_invites")
+      .select("id, sheet_id, sheet_name, inviter_name")
+      .eq("invitee_id", uid)
+      .eq("status", "pending")
+      .order("created_at", { ascending: false });
+    setInvites((iv as Invite[]) ?? []);
     setLoading(false);
   }, []);
 
@@ -120,6 +137,28 @@ export default function SheetsPage() {
     if (error) return setMessage(friendly(error.message));
     router.push(`/sheets/${data}`);
   }
+
+  async function acceptInvite(inv: Invite) {
+    setInviteMsg("");
+    const nick = (inviteNick[inv.id] ?? profile.nickname ?? "").trim();
+    if (!nick) return setInviteMsg("참여할 닉네임을 입력해 주세요.");
+    const { data, error } = await supabase.rpc("accept_invite", {
+      p_invite: inv.id,
+      p_nickname: nick,
+    });
+    if (error) return setInviteMsg(friendly(error.message));
+    router.push(`/sheets/${data}`);
+  }
+
+  async function declineInvite(inv: Invite) {
+    setInviteMsg("");
+    const { error } = await supabase.rpc("decline_invite", { p_invite: inv.id });
+    if (error) return setInviteMsg(error.message);
+    setInvites((old) => old.filter((x) => x.id !== inv.id));
+  }
+
+  const joinedIds = new Set(rows.map((r) => r.sheet_id));
+  const shownInvites = invites.filter((i) => !joinedIds.has(i.sheet_id));
 
   async function deleteSheet(sheetId: string, sheetName: string) {
     const ok = window.confirm(
@@ -358,6 +397,7 @@ export default function SheetsPage() {
           </div>
         </section>
 
+        <div className="col">
         <section className="panel-flat h-fit">
           <div className="tabs">
             <button
@@ -434,6 +474,45 @@ export default function SheetsPage() {
             </form>
           )}
         </section>
+
+        {profile.allow_invites && (
+          <section className="panel-flat h-fit">
+            <h2 className="card-title">Invitations</h2>
+            {inviteMsg && <p className="msg-err mt-2">{inviteMsg}</p>}
+            {shownInvites.length === 0 ? (
+              <p className="muted mt-2 text-sm">받은 초대가 없어요.</p>
+            ) : (
+              <ul className="mt-3 flex flex-col gap-2">
+                {shownInvites.map((inv) => (
+                  <li key={inv.id} className="invite-card">
+                    <p className="text-sm">
+                      <b>{inv.inviter_name}</b>님이 <b>{inv.sheet_name}</b> 시트에
+                      초대했어요.
+                    </p>
+                    <input
+                      className="w-full"
+                      placeholder="이 시트에서 쓸 닉네임"
+                      value={inviteNick[inv.id] ?? profile.nickname ?? ""}
+                      onChange={(e) =>
+                        setInviteNick((o) => ({ ...o, [inv.id]: e.target.value }))
+                      }
+                      maxLength={10}
+                    />
+                    <div className="flex gap-2">
+                      <button className="btn-primary" onClick={() => acceptInvite(inv)}>
+                        참여
+                      </button>
+                      <button className="btn-sm" onClick={() => declineInvite(inv)}>
+                        거절
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
+        </div>
       </div>
     </Shell>
   );

@@ -7,6 +7,7 @@ import { supabase } from "@/lib/supabase";
 import Shell from "@/components/Shell";
 import { IconPicker, SheetIcon, prefFrom, type SheetPref } from "@/components/sheetIcons";
 import ImportPanel from "./ImportPanel";
+import InvitePanel from "@/components/InvitePanel";
 
 type Slot = "dawn" | "day" | "night" | "allday";
 type Lane = "dawn" | "day" | "night";
@@ -606,6 +607,7 @@ export default function SheetPage() {
               </span>
             ))}
           </div>
+          {isOwner && <InvitePanel sheetId={id} />}
 
           {pageMsg && <p className="msg-err mt-2">{pageMsg}</p>}
 
