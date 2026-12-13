@@ -1,6 +1,13 @@
 import { supabase } from "@/lib/supabase";
 
-export type Theme = "soft" | "mono" | "beige" | "dark";
+export type Theme = "soft" | "noir" | "navy" | "beige" | "pink" | "dark";
+
+const THEME_KEYS: Theme[] = ["soft", "noir", "navy", "beige", "pink", "dark"];
+
+function fixTheme(t: unknown): Theme {
+  if (t === "mono") return "noir";
+  return THEME_KEYS.includes(t as Theme) ? (t as Theme) : "soft";
+}
 export type Profile = {
   nickname: string | null;
   theme: Theme;
@@ -24,7 +31,9 @@ const CACHE_KEY = "ss-profile";
 export function readCachedProfile(): Profile | null {
   try {
     const raw = localStorage.getItem(CACHE_KEY);
-    return raw ? { ...DEFAULT_PROFILE, ...JSON.parse(raw) } : null;
+    if (!raw) return null;
+    const q = { ...DEFAULT_PROFILE, ...JSON.parse(raw) };
+    return { ...q, theme: fixTheme(q.theme) };
   } catch {
     return null;
   }
@@ -53,7 +62,8 @@ export async function loadProfile(uid: string): Promise<Profile> {
     .select("nickname, theme, palette, avatar_url, list_view, allow_invites")
     .eq("user_id", uid)
     .maybeSingle();
-  return { ...DEFAULT_PROFILE, ...(data ?? {}) } as Profile;
+  const q = { ...DEFAULT_PROFILE, ...(data ?? {}) } as Profile;
+  return { ...q, theme: fixTheme(q.theme) };
 }
 
 export async function saveProfile(

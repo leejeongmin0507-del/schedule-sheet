@@ -15,14 +15,18 @@ import {
 
 const THEMES: { key: Theme; letter: string; label: string }[] = [
   { key: "soft", letter: "A", label: "소프트 블루" },
-  { key: "mono", letter: "B", label: "그레이 모노" },
-  { key: "beige", letter: "C", label: "웜 베이지" },
-  { key: "dark", letter: "D", label: "다크" },
+  { key: "noir", letter: "B", label: "블랙 실버" },
+  { key: "navy", letter: "C", label: "네이비" },
+  { key: "beige", letter: "D", label: "웜 베이지" },
+  { key: "pink", letter: "E", label: "더스티 핑크" },
+  { key: "dark", letter: "F", label: "다크" },
 ];
 const THEME_SW: Record<Theme, string[]> = {
-  soft: ["#c9daf0", "#ffffff", "#8db8f5"],
-  mono: ["#bdbdbd", "#f5f5f5", "#5f5f5f"],
-  beige: ["#d9d7cc", "#f8f7f2", "#f0d24c"],
+  soft: ["#d6e6f2", "#ffffff", "#8db4d6"],
+  noir: ["#e0e0e0", "#fafafa", "#0d0d0d"],
+  navy: ["#c3cde0", "#ffffff", "#0f1e3a"],
+  beige: ["#e6d5c1", "#fbf6ef", "#a67c52"],
+  pink: ["#ebd3d7", "#fdf8f8", "#d7b1b7"],
   dark: ["#2a2c31", "#3e4147", "#4f8cff"],
 };
 
