@@ -10,12 +10,15 @@ export function useSidePop() {
 
   function toggle(el: HTMLElement) {
     if (open) return setOpen(false);
-    const card = el.closest(".area-info") as HTMLElement | null;
-    if (card && window.innerWidth >= 1100) {
-      const c = card.getBoundingClientRect();
+    const row = el.closest(".info-actions") as HTMLElement | null;
+    if (row && window.innerWidth >= 1100) {
+      let right = 0;
+      row.querySelectorAll("button").forEach((btn) => {
+        right = Math.max(right, btn.getBoundingClientRect().right);
+      });
       const b = el.getBoundingClientRect();
       setPos({
-        x: c.right + 12,
+        x: right + 10,
         y: Math.max(8, Math.min(b.top, window.innerHeight - 220)),
       });
     } else {
