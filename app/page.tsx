@@ -92,7 +92,7 @@ export default function Home() {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) setMessage(friendly(error.message));
       else {
-        const wait = 800 - (Date.now() - started);
+        const wait = 1150 - (Date.now() - started);
         if (wait > 0) await new Promise((r) => setTimeout(r, wait));
         go();
       }
@@ -107,12 +107,8 @@ export default function Home() {
 
   return (
     <main className="grid min-h-screen place-items-center p-4">
-      <div className="slate">
-        <div
-          className={`slate-top ${mode === "signup" ? "open" : ""} ${
-            loading && mode === "login" ? "clap" : ""
-          }`}
-        >
+      <div className={`slate ${loading && mode === "login" ? "clapping" : ""}`}>
+        <div className={`slate-top ${mode === "signup" ? "open" : ""}`}>
           <span className="slate-ring" style={{ left: "22%" }} />
           <span className="slate-ring" style={{ left: "63%" }} />
           <h1 className="text-2xl font-bold">일정 조율 시트</h1>
