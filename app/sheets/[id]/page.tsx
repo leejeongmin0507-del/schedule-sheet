@@ -90,6 +90,12 @@ export default function SheetPage() {
   const cud = prefs.cud;
   const pict = prefs.marks === "pict";
   const [addMode, setAddMode] = useState(false);
+  const [multiDays, setMultiDays] = useState<string[]>([]);
+  const [draft, setDraft] = useState<Record<string, Lane[]>>({});
+  const [draftMemo, setDraftMemo] = useState<Record<string, string>>({});
+  const [navSlot, setNavSlot] = useState<HTMLElement | null>(null);
+  const [bulkMemo, setBulkMemo] = useState("");
+  const [bulkMsg, setBulkMsg] = useState("");
   useEffect(() => {
     setNavSlot(document.getElementById("nav-slot"));
   }, []);
@@ -108,12 +114,6 @@ export default function SheetPage() {
     document.addEventListener("click", h);
     return () => document.removeEventListener("click", h);
   }, [multiDays.length]);
-  const [multiDays, setMultiDays] = useState<string[]>([]);
-  const [draft, setDraft] = useState<Record<string, Lane[]>>({});
-  const [draftMemo, setDraftMemo] = useState<Record<string, string>>({});
-  const [navSlot, setNavSlot] = useState<HTMLElement | null>(null);
-  const [bulkMemo, setBulkMemo] = useState("");
-  const [bulkMsg, setBulkMsg] = useState("");
 
   const [personalNote, setPersonalNote] = useState("");
   const [personalMsg, setPersonalMsg] = useState("");
