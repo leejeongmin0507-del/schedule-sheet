@@ -1,0 +1,302 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { supabase } from "@/lib/supabase";
+import Shell, { Avatar } from "@/components/Shell";
+import {
+  DEFAULT_PROFILE,
+  clearProfileCache,
+  loadProfile,
+  saveProfile,
+  type Profile,
+  type Theme,
+} from "@/lib/profile";
+
+const THEMES: { key: Theme; letter: string; label: string }[] = [
+  { key: "soft", letter: "A", label: "소프트 블루" },
+  { key: "mono", letter: "B", label: "그레이 모노" },
+  { key: "beige", letter: "C", label: "웜 베이지" },
+  { key: "dark", letter: "D", label: "다크" },
+];
+const PALETTE_NAMES = ["powerful", "futuristic", "modern", "popular", "vintage", "무채색"];
+
+async function toSquareBlob(file: File, size = 256): Promise<Blob> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const i = new Image();
+      i.onload = () => resolve(i);
+      i.onerror = () => reject(new Error("이미지를 읽을 수 없어요."));
+      i.src = url;
+    });
+    const side = Math.min(img.width, img.height);
+    const canvas = document.createElement("canvas");
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext("2d")!;
+    ctx.drawImage(
+      img,
+      (img.width - side) / 2,
+      (img.height - side) / 2,
+      side,
+      side,
+      0,
+      0,
+      size,
+      size
+    );
+    return await new Promise<Blob>((resolve, reject) =>
+      canvas.toBlob(
+        (b) => (b ? resolve(b) : reject(new Error("이미지를 변환하지 못했어요."))),
+        "image/jpeg",
+        0.85
+      )
+    );
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+export default function SettingsPage() {
+  const router = useRouter();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [me, setMe] = useState("");
+  const [loginId, setLoginId] = useState("");
+  const [email, setEmail] = useState("");
+  const [profile, setProfile] = useState<Profile>(DEFAULT_PROFILE);
+  const [nick, setNick] = useState("");
+  const [msg, setMsg] = useState<Record<string, string>>({});
+
+  const [curPw, setCurPw] = useState("");
+  const [newPw, setNewPw] = useState("");
+  const [newPw2, setNewPw2] = useState("");
+
+  function say(key: string, text: string) {
+    setMsg((m) => ({ ...m, [key]: text }));
+  }
+
+  useEffect(() => {
+    supabase.auth.getSession().then(async ({ data }) => {
+      if (!data.session) return router.replace("/");
+      const u = data.session.user;
+      setMe(u.id);
+      setEmail(u.email ?? "");
+      setLoginId((u.email ?? "").split("@")[0]);
+      const p = await loadProfile(u.id);
+      setProfile(p);
+      setNick(p.nickname ?? "");
+    });
+  }, [router]);
+
+  async function patch(key: string, p: Partial<Profile>) {
+    say(key, "");
+    const r = await saveProfile(me, profile, p);
+    setProfile(r.profile);
+    if (r.error) say(key, r.error);
+    return r;
+  }
+
+  async function saveNick() {
+    const r = await patch("nick", { nickname: nick.trim() || null });
+    if (!r.error) say("nick", "저장했어요!");
+  }
+
+  async function uploadAvatar(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    say("avatar", "올리는 중...");
+    try {
+      const blob = await toSquareBlob(file);
+      const path = `${me}/avatar.jpg`;
+      const up = await supabase.storage
+        .from("avatars")
+        .upload(path, blob, { upsert: true, contentType: "image/jpeg" });
+      if (up.error) return say("avatar", up.error.message);
+      const { data } = supabase.storage.from("avatars").getPublicUrl(path);
+      const r = await patch("avatar", { avatar_url: `${data.publicUrl}?v=${Date.now()}` });
+      if (!r.error) say("avatar", "바꿨어요!");
+    } catch (err) {
+      say("avatar", err instanceof Error ? err.message : "올리지 못했어요.");
+    }
+  }
+
+  async function removeAvatar() {
+    await supabase.storage.from("avatars").remove([`${me}/avatar.jpg`]);
+    const r = await patch("avatar", { avatar_url: null });
+    if (!r.error) say("avatar", "지웠어요.");
+  }
+
+  async function changePassword(e: React.FormEvent) {
+    e.preventDefault();
+    say("pw", "");
+    if (newPw.length < 6) return say("pw", "새 비밀번호는 6자 이상이어야 해요.");
+    if (newPw !== newPw2) return say("pw", "새 비밀번호가 서로 달라요.");
+    const check = await supabase.auth.signInWithPassword({ email, password: curPw });
+    if (check.error) return say("pw", "현재 비밀번호가 틀려요.");
+    const { error } = await supabase.auth.updateUser({ password: newPw });
+    if (error) return say("pw", error.message);
+    setCurPw("");
+    setNewPw("");
+    setNewPw2("");
+    say("pw", "비밀번호를 바꿨어요!");
+  }
+
+  async function logout() {
+    await supabase.auth.signOut();
+    clearProfileCache();
+    router.replace("/");
+  }
+
+  return (
+    <Shell>
+      <div className="settings-grid">
+        <section className="panel-flat">
+          <h2 className="card-title">Profile</h2>
+          <div className="mt-3 flex items-center gap-3">
+            <Avatar profile={profile} name={loginId} size={64} />
+            <div>
+              <div className="font-bold">{loginId}</div>
+              <div className="mt-1 flex flex-wrap gap-2">
+                <button className="btn-sm" onClick={() => fileRef.current?.click()}>
+                  사진 변경
+                </button>
+                {profile.avatar_url && (
+                  <button className="btn-sm btn-danger" onClick={removeAvatar}>
+                    사진 삭제
+                  </button>
+                )}
+              </div>
+              <input
+                ref={fileRef}
+                type="file"
+                accept="image/*"
+                hidden
+                onChange={uploadAvatar}
+              />
+            </div>
+          </div>
+          <p className="muted mt-1 text-xs">{msg.avatar}</p>
+
+          <div className="ctl">
+            <span className="ctl-label">기본 닉네임</span>
+            <div className="flex gap-2">
+              <input
+                className="w-full"
+                placeholder="시트에 들어갈 때 기본으로 쓸 닉네임"
+                value={nick}
+                onChange={(e) => setNick(e.target.value)}
+                maxLength={10}
+              />
+              <button className="btn-primary" onClick={saveNick}>
+                저장
+              </button>
+            </div>
+            <p className="muted mt-1 text-xs">
+              {msg.nick || "시트를 만들거나 들어갈 때 이 닉네임이 먼저 채워져요. 그때 바꿀 수도 있어요."}
+            </p>
+          </div>
+        </section>
+
+        <section className="panel-flat">
+          <h2 className="card-title">Appearance</h2>
+          <div className="ctl">
+            <span className="ctl-label">theme</span>
+            <div className="seg">
+              {THEMES.map((t) => (
+                <button
+                  key={t.key}
+                  title={t.label}
+                  className={profile.theme === t.key ? "active" : ""}
+                  onClick={() => patch("look", { theme: t.key })}
+                >
+                  {t.letter}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="ctl">
+            <span className="ctl-label">block color</span>
+            <div className="seg">
+              {[1, 2, 3, 4, 5, 6].map((k) => (
+                <button
+                  key={k}
+                  title={PALETTE_NAMES[k - 1]}
+                  className={profile.palette === k ? "active" : ""}
+                  onClick={() => patch("look", { palette: k })}
+                >
+                  {k}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="ctl">
+            <span className="ctl-label">sheet list</span>
+            <div className="seg">
+              <button
+                className={profile.list_view === "card" ? "active" : ""}
+                onClick={() => patch("look", { list_view: "card" })}
+                title="카드형"
+              >
+                ▦
+              </button>
+              <button
+                className={profile.list_view === "list" ? "active" : ""}
+                onClick={() => patch("look", { list_view: "list" })}
+                title="목록형"
+              >
+                ☰
+              </button>
+            </div>
+          </div>
+          <p className="muted mt-2 text-xs">
+            {msg.look || "테마와 색은 내 화면에만 적용돼요."}
+          </p>
+        </section>
+
+        <section className="panel-flat">
+          <h2 className="card-title">Account</h2>
+          <form onSubmit={changePassword} className="mt-3 flex flex-col gap-2">
+            <span className="ctl-label">비밀번호 변경</span>
+            <input
+              type="password"
+              className="w-full"
+              placeholder="현재 비밀번호"
+              value={curPw}
+              onChange={(e) => setCurPw(e.target.value)}
+              required
+            />
+            <input
+              type="password"
+              className="w-full"
+              placeholder="새 비밀번호 (6자 이상)"
+              value={newPw}
+              onChange={(e) => setNewPw(e.target.value)}
+              required
+              minLength={6}
+            />
+            <input
+              type="password"
+              className="w-full"
+              placeholder="새 비밀번호 확인"
+              value={newPw2}
+              onChange={(e) => setNewPw2(e.target.value)}
+              required
+              minLength={6}
+            />
+            <button className="btn-primary py-2">비밀번호 변경</button>
+            {msg.pw && (
+              <p className={msg.pw.includes("바꿨") ? "muted text-sm" : "msg-err"}>
+                {msg.pw}
+              </p>
+            )}
+          </form>
+          <button className="btn-danger mt-4" onClick={logout}>
+            로그아웃
+          </button>
+        </section>
+      </div>
+    </Shell>
+  );
+}

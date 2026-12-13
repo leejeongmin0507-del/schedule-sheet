@@ -5,6 +5,12 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import Shell from "@/components/Shell";
+import {
+  DEFAULT_PROFILE,
+  loadProfile,
+  saveProfile,
+  type Profile,
+} from "@/lib/profile";
 
 type Row = {
   sheet_id: string;
@@ -20,6 +26,7 @@ type Row = {
 export default function SheetsPage() {
   const router = useRouter();
   const [me, setMe] = useState("");
+  const [profile, setProfile] = useState<Profile>(DEFAULT_PROFILE);
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<"create" | "join">("create");
@@ -44,18 +51,22 @@ export default function SheetsPage() {
   }, []);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      if (!data.session) router.replace("/");
-      else {
-        const uid = data.session.user.id;
-        setMe(uid);
-        load(uid);
+    supabase.auth.getSession().then(async ({ data }) => {
+      if (!data.session) return router.replace("/");
+      const uid = data.session.user.id;
+      setMe(uid);
+      load(uid);
+      const p = await loadProfile(uid);
+      setProfile(p);
+      if (p.nickname) {
+        setNick1((v) => v || p.nickname!);
+        setNick2((v) => v || p.nickname!);
       }
     });
   }, [router, load]);
 
   function friendly(msg: string) {
-    if (msg.includes("duplicate")) return "이미 쓰고 있는 닉네임이에요.";
+    if (msg.includes("duplicate")) return "이미 쓰고 있는 닉네임이거나 이미 참여한 시트예요.";
     return msg;
   }
 
@@ -116,11 +127,37 @@ export default function SheetsPage() {
     load(me);
   }
 
+  async function setView(v: "card" | "list") {
+    if (!me || v === profile.list_view) return;
+    const r = await saveProfile(me, profile, { list_view: v });
+    setProfile(r.profile);
+  }
+
+  const view = profile.list_view;
+
   return (
     <Shell>
-      <div className="grid gap-4 lg:grid-cols-[1fr_22rem]">
-        <section className="card">
-          <h2 className="card-title">내 시트</h2>
+      <div className="page-grid">
+        <section className="panel-flat">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="card-title">내 시트</h2>
+            <div className="seg">
+              <button
+                className={view === "card" ? "active" : ""}
+                onClick={() => setView("card")}
+                title="카드형"
+              >
+                ▦
+              </button>
+              <button
+                className={view === "list" ? "active" : ""}
+                onClick={() => setView("list")}
+                title="목록형"
+              >
+                ☰
+              </button>
+            </div>
+          </div>
           {message && <p className="msg-err mt-2">{message}</p>}
 
           <div className="mt-3">
@@ -130,6 +167,43 @@ export default function SheetsPage() {
               <p className="muted">
                 아직 시트가 없어요. 옆에서 만들거나 코드로 참여해보세요.
               </p>
+            ) : view === "card" ? (
+              <ul className="cards">
+                {rows.map((r) => {
+                  const isOwner = r.sheets?.owner_id === me;
+                  return (
+                    <li key={r.sheet_id} className="sheet-card">
+                      <Link href={`/sheets/${r.sheet_id}`} className="sheet-card-body">
+                        <div className="avatar" style={{ width: 44, height: 44 }}>
+                          {(r.sheets?.name ?? "?").slice(0, 1)}
+                        </div>
+                        <div className="truncate font-bold">{r.sheets?.name}</div>
+                        <div className="muted text-xs">
+                          내 닉네임 {r.nickname}
+                          <br />
+                          최대 {r.sheets?.max_members}명 · 코드 {r.sheets?.code}
+                        </div>
+                      </Link>
+                      {isOwner && (
+                        <div className="flex gap-1">
+                          <button
+                            className="btn-sm"
+                            onClick={() => renameSheet(r.sheet_id, r.sheets!.name)}
+                          >
+                            이름 변경
+                          </button>
+                          <button
+                            className="btn-sm btn-danger"
+                            onClick={() => deleteSheet(r.sheet_id, r.sheets!.name)}
+                          >
+                            삭제
+                          </button>
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
             ) : (
               <ul className="flex flex-col gap-2">
                 {rows.map((r) => {
@@ -142,25 +216,21 @@ export default function SheetsPage() {
                       <Link href={`/sheets/${r.sheet_id}`}>
                         <div className="truncate font-bold">{r.sheets?.name}</div>
                         <div className="muted truncate text-xs">
-                          내 닉네임 {r.nickname} · 최대 {r.sheets?.max_members}명
-                          · 코드 {r.sheets?.code}
+                          내 닉네임 {r.nickname} · 최대 {r.sheets?.max_members}명 ·
+                          코드 {r.sheets?.code}
                         </div>
                       </Link>
                       {isOwner && (
                         <div className="flex flex-col gap-1">
                           <button
                             className="btn-sm"
-                            onClick={() =>
-                              renameSheet(r.sheet_id, r.sheets!.name)
-                            }
+                            onClick={() => renameSheet(r.sheet_id, r.sheets!.name)}
                           >
                             이름 변경
                           </button>
                           <button
                             className="btn-sm btn-danger"
-                            onClick={() =>
-                              deleteSheet(r.sheet_id, r.sheets!.name)
-                            }
+                            onClick={() => deleteSheet(r.sheet_id, r.sheets!.name)}
                           >
                             삭제
                           </button>
@@ -174,7 +244,7 @@ export default function SheetsPage() {
           </div>
         </section>
 
-        <section className="card h-fit">
+        <section className="panel-flat h-fit">
           <div className="tabs">
             <button
               type="button"

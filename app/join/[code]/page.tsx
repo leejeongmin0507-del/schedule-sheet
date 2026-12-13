@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import Shell from "@/components/Shell";
+import { loadProfile } from "@/lib/profile";
 
 export default function JoinPage() {
   const { code } = useParams<{ code: string }>();
@@ -13,20 +14,40 @@ export default function JoinPage() {
   const [nick, setNick] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+  const rawCode = decodeURIComponent(code);
 
-  // 로그인이 안 되어 있으면 가입/로그인 화면으로 보냈다가 다시 돌아와요
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
+    supabase.auth.getSession().then(async ({ data }) => {
       if (!data.session) {
         router.replace(`/?next=${encodeURIComponent(`/join/${code}`)}`);
-      } else {
-        setReady(true);
+        return;
       }
+      const uid = data.session.user.id;
+
+      // 이미 참여한 시트의 링크면 바로 그 시트로 보내요
+      const { data: mine } = await supabase
+        .from("members")
+        .select("sheet_id, sheets(code)")
+        .eq("user_id", uid);
+      const found = (
+        (mine ?? []) as unknown as {
+          sheet_id: string;
+          sheets: { code: string } | { code: string }[] | null;
+        }[]
+      ).find((r) => {
+        const s = Array.isArray(r.sheets) ? r.sheets[0] : r.sheets;
+        return s?.code === rawCode;
+      });
+      if (found) return router.replace(`/sheets/${found.sheet_id}`);
+
+      const p = await loadProfile(uid);
+      if (p.nickname) setNick(p.nickname);
+      setReady(true);
     });
-  }, [router, code]);
+  }, [router, code, rawCode]);
 
   function friendly(msg: string) {
-    if (msg.includes("duplicate")) return "이미 쓰고 있는 닉네임이거나, 이미 참여한 시트예요.";
+    if (msg.includes("duplicate")) return "이미 쓰고 있는 닉네임이에요. 다른 닉네임을 써 주세요.";
     return msg;
   }
 
@@ -35,7 +56,7 @@ export default function JoinPage() {
     setMessage("");
     setLoading(true);
     const { data, error } = await supabase.rpc("join_sheet", {
-      p_code: decodeURIComponent(code),
+      p_code: rawCode,
       p_nickname: nick.trim(),
     });
     setLoading(false);
@@ -52,10 +73,10 @@ export default function JoinPage() {
 
   return (
     <Shell>
-      <div className="card mx-auto max-w-sm">
+      <div className="panel-flat mx-auto max-w-sm">
         <h1 className="sheet-title">시트에 초대됐어요</h1>
         <p className="muted mt-1 text-sm">
-          공유 코드 <span className="font-mono">{decodeURIComponent(code)}</span>
+          공유 코드 <span className="font-mono">{rawCode}</span>
         </p>
         <form onSubmit={join} className="mt-4 flex flex-col gap-2">
           <input

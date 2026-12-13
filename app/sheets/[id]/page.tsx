@@ -46,15 +46,6 @@ type Bar = {
   capR?: boolean;
 };
 
-const THEMES: { key: Theme; label: string }[] = [
-  { key: "soft", label: "소프트 블루" },
-  { key: "mono", label: "그레이 모노" },
-  { key: "beige", label: "웜 베이지" },
-  { key: "dark", label: "다크" },
-];
-const PALETTES = [1, 2, 3, 4, 5, 6];
-const THEME_LETTER: Record<Theme, string> = { soft: "A", mono: "B", beige: "C", dark: "D" };
-const PALETTE_NAMES = ["powerful", "futuristic", "modern", "popular", "vintage", "무채색"];
 const SLOTS: { key: Slot; label: string; short: string }[] = [
   { key: "dawn", label: "새벽", short: "새벽" },
   { key: "day", label: "낮", short: "낮" },
@@ -97,16 +88,6 @@ export default function SheetPage() {
   const [otherNotes, setOtherNotes] = useState<Note[]>([]);
 
   const monthKey = `${year}-${pad(month + 1)}`;
-
-  // 시트 테마와 불가 색상 팔레트를 화면에 입히기 (시트를 벗어나면 기본값으로 복귀)
-  useEffect(() => {
-    document.body.dataset.theme = sheet?.theme ?? "soft";
-    document.body.dataset.pal = String(sheet?.palette ?? 1);
-    return () => {
-      delete document.body.dataset.theme;
-      delete document.body.dataset.pal;
-    };
-  }, [sheet?.theme, sheet?.palette]);
 
   const loadMembers = useCallback(async () => {
     const { data: m } = await supabase
@@ -432,21 +413,6 @@ export default function SheetPage() {
     loadMonth();
   }
 
-  // 테마 / 팔레트 변경 (방장만, 시트에 저장돼서 모두에게 적용)
-  async function updateSheet(patch: { theme?: Theme; palette?: number }) {
-    if (!sheet) return;
-    setPageMsg("");
-    const { data, error } = await supabase
-      .from("sheets")
-      .update(patch)
-      .eq("id", id)
-      .select("theme, palette");
-    if (error) return setPageMsg(error.message);
-    if (!data || data.length === 0)
-      return setPageMsg("테마와 색상은 시트를 만든 사람만 바꿀 수 있어요.");
-    setSheet({ ...sheet, ...patch });
-  }
-
   async function copyInvite() {
     if (!sheet) return;
     const link = `${window.location.origin}/join/${sheet.code}`;
@@ -553,47 +519,10 @@ export default function SheetPage() {
             ))}
           </div>
 
-          {isOwner && (
-            <>
-          <div className="ctl">
-            <span className="ctl-label">sheet theme</span>
-            <div className="seg">
-              {THEMES.map((t) => (
-                <button
-                  key={t.key}
-                  title={t.label}
-                  className={sheet.theme === t.key ? "active" : ""}
-                  disabled={!isOwner}
-                  onClick={() => updateSheet({ theme: t.key })}
-                >
-                  {THEME_LETTER[t.key]}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="ctl">
-            <span className="ctl-label">block color</span>
-            <div className="seg">
-              {PALETTES.map((k) => (
-                <button
-                  key={k}
-                  title={PALETTE_NAMES[k - 1]}
-                  className={sheet.palette === k ? "active" : ""}
-                  disabled={!isOwner}
-                  onClick={() => updateSheet({ palette: k })}
-                >
-                  {k}
-                </button>
-              ))}
-            </div>
-          </div>
-            </>
-          )}
-
           {pageMsg && <p className="msg-err mt-2">{pageMsg}</p>}
 
           <ImportPanel sheetId={id} me={me} onDone={loadMonth} />
+
         </section>
 
         {/* 달력 */}
