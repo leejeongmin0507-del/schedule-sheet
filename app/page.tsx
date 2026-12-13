@@ -90,12 +90,13 @@ export default function Home() {
     } else {
       const started = Date.now();
       const { error } = await supabase.auth.signInWithPassword({ email, password });
+      const t = Date.now() - started;
+      const hit = 700;
+      const cycle = 1100;
+      const wait = t < hit ? hit - t : hit + Math.ceil((t - hit) / cycle) * cycle - t;
+      await new Promise((r) => setTimeout(r, wait));
       if (error) setMessage(friendly(error.message));
-      else {
-        const wait = 1150 - (Date.now() - started);
-        if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-        go();
-      }
+      else go();
     }
     setLoading(false);
   }
@@ -166,12 +167,6 @@ export default function Home() {
 
           {message && <p className="slate-msg mt-3">{message}</p>}
 
-          {mode === "signup" && (
-            <p className="slate-note mt-3 text-xs">
-              이메일을 받지 않아 비밀번호를 잊어버리면 직접 찾을 수 없습니다. 꼭
-              기억해 두십시오.
-            </p>
-          )}
         </div>
       </div>
     </main>

@@ -1457,6 +1457,3 @@ input[type="checkbox"] {
   background: var(--danger-soft);
   border-radius: 12px;
 }
-.slate-note {
-  color: rgba(255, 255, 255, 0.72);
-}
