@@ -82,13 +82,8 @@ export default function SheetPage() {
   const [month, setMonth] = useState(today.getMonth());
 
   const [entries, setEntries] = useState<Entry[]>([]);
-  const [selectedDay, setSelectedDay] = useState<string | null>(null);
-  const [mySlots, setMySlots] = useState<Slot[]>([]);
-  const [myMemo, setMyMemo] = useState("");
-  const [dayMsg, setDayMsg] = useState("");
   const savingRef = useRef(false);
 
-  const [mode, setMode] = useState<"one" | "multi">("one");
   const [multiDays, setMultiDays] = useState<string[]>([]);
   const [bulkSlots, setBulkSlots] = useState<Slot[]>([]);
   const [bulkMemo, setBulkMemo] = useState("");
@@ -380,21 +375,6 @@ export default function SheetPage() {
     const d = new Date(year, month + delta, 1);
     setYear(d.getFullYear());
     setMonth(d.getMonth());
-    setSelectedDay(null);
-  }
-
-  function selectDay(day: string) {
-    const mine = (byDay[day] ?? []).filter((e) => e.user_id === me);
-    setSelectedDay(day);
-    setMySlots(mine.map((e) => e.slot));
-    setMyMemo(mine[0]?.memo ?? "");
-    setDayMsg("");
-    // 폰에서는 편집 칸이 아래에 있어서 그쪽으로 화면을 내려줘요
-    setTimeout(() => {
-      document
-        .getElementById("day-panel")
-        ?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    }, 60);
   }
 
   function nextSlots(cur: Slot[], slot: Slot): Slot[] {
@@ -405,29 +385,33 @@ export default function SheetPage() {
       : [...without, slot];
   }
 
-  function toggleSlot(slot: Slot) {
-    setMySlots(nextSlots(mySlots, slot));
-  }
-
   function toggleBulkSlot(slot: Slot) {
     setBulkSlots(nextSlots(bulkSlots, slot));
-  }
-
-  function changeMode(m: "one" | "multi") {
-    setMode(m);
-    setBulkMsg("");
-    setSelectedDay(null);
-    setMultiDays([]);
   }
 
   const bulkDays = [...multiDays].sort();
 
   function onDayClick(day: string) {
-    if (mode === "one") return selectDay(day);
     setBulkMsg("");
-    setMultiDays((cur) =>
-      cur.includes(day) ? cur.filter((x) => x !== day) : [...cur, day]
-    );
+    const next = multiDays.includes(day)
+      ? multiDays.filter((x) => x !== day)
+      : [...multiDays, day];
+    setMultiDays(next);
+    if (next.length === 0) {
+      setBulkSlots([]);
+      setBulkMemo("");
+    } else if (next.length === 1) {
+      const mine = (byDay[next[0]] ?? []).filter((e) => e.user_id === me);
+      setBulkSlots(mine.map((e) => e.slot));
+      setBulkMemo(mine[0]?.memo ?? "");
+    }
+    if (next.length > 0 && multiDays.length === 0) {
+      setTimeout(() => {
+        document
+          .getElementById("day-panel")
+          ?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }, 60);
+    }
   }
 
   async function applyBulk(remove: boolean) {
@@ -474,43 +458,10 @@ export default function SheetPage() {
           ? `${bulkDays.length}일의 일정을 삭제했습니다.`
           : `${bulkDays.length}일에 저장했습니다.`
       );
-      setMultiDays([]);
-      loadMonth();
-    } finally {
-      savingRef.current = false;
-    }
-  }
-
-  async function saveDay() {
-    if (!selectedDay || savingRef.current) return;
-    savingRef.current = true;
-    setDayMsg("");
-    try {
-      // 지우고 다시 넣기. 드물게 겹쳐서 중복 오류가 나면 한 번 더 시도해요.
-      for (let attempt = 0; attempt < 2; attempt++) {
-        const del = await supabase
-          .from("unavailable")
-          .delete()
-          .eq("sheet_id", id)
-          .eq("user_id", me)
-          .eq("day", selectedDay);
-        if (del.error) return setDayMsg(del.error.message);
-
-        if (mySlots.length === 0) break;
-        const ins = await supabase.from("unavailable").insert(
-          Array.from(new Set(mySlots)).map((slot) => ({
-            sheet_id: id,
-            user_id: me,
-            day: selectedDay,
-            slot,
-            memo: myMemo.trim() || null,
-          }))
-        );
-        if (!ins.error) break;
-        if (ins.error.code !== "23505" || attempt === 1)
-          return setDayMsg(ins.error.message);
+      if (remove) {
+        setBulkSlots([]);
+        setBulkMemo("");
       }
-      setDayMsg("저장했습니다.");
       loadMonth();
     } finally {
       savingRef.current = false;
@@ -527,22 +478,6 @@ export default function SheetPage() {
     setPersonalMsg(error ? error.message : "저장됨");
   }
 
-  async function deleteDay() {
-    if (!selectedDay) return;
-    setDayMsg("");
-    const { error } = await supabase
-      .from("unavailable")
-      .delete()
-      .eq("sheet_id", id)
-      .eq("user_id", me)
-      .eq("day", selectedDay);
-    if (error) return setDayMsg(error.message);
-    setMySlots([]);
-    setMyMemo("");
-    setDayMsg("일정을 삭제했습니다.");
-    loadMonth();
-  }
-
   async function kickMember(userId: string, nickname: string) {
     const ok = window.confirm(
       `"${nickname}" 님을 시트에서 내보내시겠습니까?\n\n이 사용자가 입력한 불가 날짜와 메모가 모두 삭제됩니다.`
@@ -554,7 +489,6 @@ export default function SheetPage() {
       p_user: userId,
     });
     if (error) return setPageMsg(error.message);
-    setSelectedDay(null);
     await loadMembers();
     loadMonth();
   }
@@ -613,7 +547,7 @@ export default function SheetPage() {
   const weeks: (number | null)[][] = [];
   for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
 
-  const selectedGroups = selectedDay ? groupsOf(selectedDay) : [];
+  const selectedGroups = bulkDays.length === 1 ? groupsOf(bulkDays[0]) : [];
 
   return (
     <Shell>
@@ -730,9 +664,7 @@ export default function SheetPage() {
                     const day = ymd(year, month, d);
                     const info = dayInfo(day);
                     const groups = groupsOf(day);
-                    const isSel = mode === "one" && day === selectedDay;
-                    const isPicked =
-                      mode === "multi" && multiDays.includes(day);
+                    const isPicked = multiDays.includes(day);
 
                     // 마우스를 올리면 보이는 설명 (누가 불가능한지)
                     const tip = [
@@ -749,7 +681,7 @@ export default function SheetPage() {
                         key={day}
                         onClick={() => onDayClick(day)}
                         title={tip || undefined}
-                        className={`cal-cell ${isSel ? "selected" : ""} ${isPicked ? "picked" : ""}`}
+                        className={`cal-cell ${isPicked ? "picked" : ""}`}
                       >
                         <span className="day-num">{d}</span>
                       </button>
@@ -819,40 +751,32 @@ export default function SheetPage() {
 
         {/* 내 일정 입력 */}
         <section className="card area-day">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="card-title">내 일정</h2>
-            {mode === "one" && selectedDay && (
-              <button className="btn-sm btn-danger" onClick={deleteDay}>
-                일정 삭제
-              </button>
-            )}
-          </div>
-          <div className="mode-tabs mt-2">
-            {(
-              [
-                ["one", "하루"],
-                ["multi", "여러 날 선택"],
-              ] as const
-            ).map(([k, label]) => (
-              <button
-                key={k}
-                className={mode === k ? "on" : ""}
-                onClick={() => changeMode(k)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          {mode !== "one" && (
-            <div id="day-panel" className="mt-3">
-              <p className="muted text-sm">
-                달력에서 날짜를 여러 개 눌러 선택하십시오. 다시 누르면 선택이
-                해제됩니다.
+          <h2 className="card-title">내 일정</h2>
+          {bulkDays.length === 0 && (
+            <p className="muted mt-1 text-sm">
+              달력에서 날짜를 누르면 여기서 불가능한 시간을 입력할 수 있습니다.
+            </p>
+          )}
+          {bulkDays.length > 0 && (
+            <div id="day-panel" className="mt-2">
+              <p className="text-sm font-bold">
+                {bulkDays.length === 1
+                  ? bulkDays[0]
+                  : `선택한 날짜: ${bulkDays.length}일`}
               </p>
-              <p className="mt-3 text-sm font-bold">
-                선택한 날짜: {bulkDays.length}일
-              </p>
-              <p className="mt-3 text-sm font-bold">내가 불가능한 시간</p>
+
+              {selectedGroups.length > 0 && (
+                <ul className="muted mt-2 text-sm">
+                  {selectedGroups.map((g) => (
+                    <li key={g.slot}>
+                      <b style={{ color: "var(--ink)" }}>{blockText(g.slot)}</b>{" "}
+                      · {g.detail.join(", ")}
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              <p className="mt-4 text-sm font-bold">내가 불가능한 시간</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 {SLOTS.map((sl) => (
                   <button
@@ -871,71 +795,26 @@ export default function SheetPage() {
                 onChange={(e) => setBulkMemo(e.target.value)}
                 maxLength={100}
               />
-              <p className="muted mt-2 text-xs">
-                선택한 날짜에 이미 입력한 내 일정은 새로 고른 내용으로 바뀝니다.
-              </p>
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <button onClick={() => applyBulk(false)} className="btn-primary">
-                  선택한 날짜에 저장
+                  저장
                 </button>
                 <button className="btn-sm btn-danger" onClick={() => applyBulk(true)}>
                   일정 삭제
                 </button>
-                {multiDays.length > 0 && (
-                  <button className="btn-sm" onClick={() => setMultiDays([])}>
-                    선택 해제
-                  </button>
-                )}
+                <button
+                  className="btn-sm"
+                  onClick={() => {
+                    setMultiDays([]);
+                    setBulkSlots([]);
+                    setBulkMemo("");
+                    setBulkMsg("");
+                  }}
+                >
+                  선택 해제
+                </button>
               </div>
               {bulkMsg && <p className="muted mt-2 text-sm">{bulkMsg}</p>}
-            </div>
-          )}
-          {mode === "one" && !selectedDay && (
-            <p className="muted mt-1 text-sm">
-              달력에서 날짜를 누르면 여기서 불가능한 시간을 입력할 수 있습니다.
-            </p>
-          )}
-          {mode === "one" && selectedDay && (
-            <div id="day-panel">
-              <h3 className="font-bold">{selectedDay}</h3>
-
-              {selectedGroups.length > 0 && (
-                <ul className="muted mt-2 text-sm">
-                  {selectedGroups.map((g) => (
-                    <li key={g.slot}>
-                      <b style={{ color: "var(--ink)" }}>{blockText(g.slot)}</b>{" "}
-                      · {g.detail.join(", ")}
-                    </li>
-                  ))}
-                </ul>
-              )}
-
-              <p className="mt-4 text-sm font-bold">내가 불가능한 시간</p>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {SLOTS.map((s) => (
-                  <button
-                    key={s.key}
-                    onClick={() => toggleSlot(s.key)}
-                    className={mySlots.includes(s.key) ? "on" : ""}
-                  >
-                    {s.label}
-                  </button>
-                ))}
-              </div>
-
-              <input
-                className="mt-3 w-full"
-                placeholder="불가 사유 메모 (선택 사항)"
-                value={myMemo}
-                onChange={(e) => setMyMemo(e.target.value)}
-                maxLength={100}
-              />
-              <div className="mt-3 flex items-center gap-3">
-                <button onClick={saveDay} className="btn-primary">
-                  저장
-                </button>
-                <span className="muted text-sm">{dayMsg}</span>
-              </div>
             </div>
           )}
         </section>
