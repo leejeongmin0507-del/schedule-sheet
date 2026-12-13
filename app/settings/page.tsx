@@ -225,7 +225,7 @@ export default function SettingsPage() {
   return (
     <Shell>
       <div className="settings-grid">
-        <section className="panel-flat">
+        <section className="panel-flat set-profile">
           <h2 className="card-title">Profile</h2>
           <div className="mt-3 flex items-center gap-3">
             <Avatar profile={profile} name={loginId} size={64} />
@@ -272,7 +272,7 @@ export default function SettingsPage() {
           </div>
         </section>
 
-        <section className="panel-flat">
+        <section className="panel-flat set-look">
           <h2 className="card-title">Appearance</h2>
           <div className="ctl">
             <span className="ctl-label">theme</span>
@@ -338,7 +338,7 @@ export default function SettingsPage() {
           <ThemePreview />
         </section>
 
-        <section className="panel-flat">
+        <section className="panel-flat set-account">
           <h2 className="card-title">Account</h2>
           <form onSubmit={changePassword} className="mt-3 flex flex-col gap-2">
             <span className="ctl-label">비밀번호 변경</span>

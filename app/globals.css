@@ -306,6 +306,12 @@ a {
   min-width: 0;
   text-decoration: none;
 }
+.col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
 .settings-grid {
   display: grid;
   gap: 16px;
@@ -315,8 +321,15 @@ a {
 @media (min-width: 900px) {
   .settings-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      "profile look"
+      "account look";
     align-items: start;
   }
+  .set-profile { grid-area: profile; }
+  .set-look { grid-area: look; }
+  .set-account { grid-area: account; }
 }
 
 /* ===== 카드 / 목록 ===== */
@@ -537,7 +550,7 @@ input[type="checkbox"] {
 /* ===== 달력 ===== */
 .cal {
   --gap: 4px;
-  --cell-ratio: 1 / 0.95;
+  --cell-ratio: 1 / 0.8;
   --cell-h: 116px;
   --day-row: 26px;
   --lane-h: 22px;
@@ -587,6 +600,7 @@ input[type="checkbox"] {
   align-self: start;
   aspect-ratio: var(--cell-ratio);
   min-height: var(--cell-h);
+  max-height: max(var(--cell-h), calc((100dvh - 250px) / 6));
   padding: 6px;
   overflow: hidden;
   text-align: left;
@@ -675,7 +689,7 @@ input[type="checkbox"] {
   .area-day  { grid-area: day; }
   .area-memo { grid-area: memo; }
   .cal {
-    --cell-h: 104px;
+    --cell-h: 96px;
     --day-row: 22px;
     --lane-h: 20px;
     --lane-gap: 3px;
@@ -869,4 +883,32 @@ input[type="checkbox"] {
 }
 .opt.active {
   border-color: var(--ink);
+}
+
+.reorder-btns {
+  display: flex;
+  gap: 4px;
+}
+.reorder-btns button {
+  width: 30px;
+  height: 28px;
+  padding: 0;
+  font-size: 12px;
+}
+
+.btn-primary,
+.btn-sm {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.sicon-btn {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  border-radius: 10px;
+}
+.sicon-btn:hover {
+  outline: 2px solid var(--line);
 }

@@ -9,6 +9,12 @@ export const SHEET_COLORS = [
   "#ec4899",
   "#8b5cf6",
   "#6b7280",
+  "#e5484d",
+  "#0ea5e9",
+  "#84cc16",
+  "#8b5e3c",
+  "#c026d3",
+  "#334155",
 ];
 
 type IconDef = { label: string; body: React.ReactNode };
@@ -119,6 +125,57 @@ export const SHEET_ICONS: Record<string, IconDef> = {
       </>
     ),
   },
+  clock: {
+    label: "시계",
+    body: (
+      <>
+        <circle cx="12" cy="12" r="8.5" />
+        <path d="M12 7.5V12l3 2" />
+      </>
+    ),
+  },
+  pin: {
+    label: "위치",
+    body: (
+      <>
+        <path d="M12 21s6-5.5 6-11a6 6 0 0 0-12 0c0 5.5 6 11 6 11z" />
+        <circle cx="12" cy="10" r="2" />
+      </>
+    ),
+  },
+  bell: {
+    label: "알림",
+    body: (
+      <>
+        <path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z" />
+        <path d="M10 20.5a2 2 0 0 0 4 0" />
+      </>
+    ),
+  },
+  crown: {
+    label: "왕관",
+    body: <path d="M3.5 8l4.5 4 4-7 4 7 4.5-4-1.5 10h-14z" />,
+  },
+  coffee: {
+    label: "커피",
+    body: (
+      <>
+        <path d="M5 9h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z" />
+        <path d="M16 10h1.5a2.5 2.5 0 0 1 0 5H16M8 3v2M12 3v2" />
+      </>
+    ),
+  },
+  gamepad: {
+    label: "게임",
+    body: (
+      <>
+        <rect x="3" y="7" width="18" height="11" rx="5" />
+        <path d="M8 10.5v4M6 12.5h4" />
+        <circle cx="15.5" cy="11.5" r="0.9" fill="currentColor" />
+        <circle cx="18" cy="14" r="0.9" fill="currentColor" />
+      </>
+    ),
+  },
   cloud: {
     label: "구름",
     body: <path d="M7 18a4 4 0 0 1-.5-8A5.5 5.5 0 0 1 17 8.5 4.8 4.8 0 0 1 17.5 18z" />,
@@ -132,7 +189,19 @@ export type SheetPref = { icon: string; color: number };
 export function defaultPref(sheetId: string): SheetPref {
   let h = 0;
   for (let i = 0; i < sheetId.length; i++) h = (h * 31 + sheetId.charCodeAt(i)) >>> 0;
-  return { icon: "calendar", color: h % SHEET_COLORS.length };
+  return { icon: "calendar", color: h % 8 };
+}
+
+export function prefFrom(
+  sheetId: string,
+  icon?: string | null,
+  color?: number | null
+): SheetPref {
+  const d = defaultPref(sheetId);
+  return {
+    icon: icon && SHEET_ICONS[icon] ? icon : d.icon,
+    color: typeof color === "number" ? color : d.color,
+  };
 }
 
 export function SheetIcon({

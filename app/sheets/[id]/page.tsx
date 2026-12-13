@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import Shell from "@/components/Shell";
+import { IconPicker, SheetIcon, prefFrom, type SheetPref } from "@/components/sheetIcons";
 import ImportPanel from "./ImportPanel";
 
 type Slot = "dawn" | "day" | "night" | "allday";
@@ -17,6 +18,8 @@ type Sheet = {
   owner_id: string;
   theme: Theme;
   palette: number;
+  icon: string | null;
+  color: number | null;
 };
 type Member = { user_id: string; nickname: string; color_idx: number };
 type Entry = {
@@ -72,6 +75,7 @@ export default function SheetPage() {
   const [error, setError] = useState("");
   const [pageMsg, setPageMsg] = useState("");
   const [copied, setCopied] = useState(false);
+  const [iconOpen, setIconOpen] = useState(false);
 
   const today = new Date();
   const [year, setYear] = useState(today.getFullYear());
@@ -114,6 +118,34 @@ export default function SheetPage() {
     }
   }, [id]);
 
+  async function renameSheet() {
+    if (!sheet) return;
+    const input = window.prompt("새 시트 이름을 입력하세요", sheet.name);
+    if (input === null) return;
+    const newName = input.trim();
+    if (!newName || newName === sheet.name) return;
+    setPageMsg("");
+    const { data, error } = await supabase
+      .from("sheets")
+      .update({ name: newName })
+      .eq("id", id)
+      .select();
+    if (error) return setPageMsg(error.message);
+    if (!data || data.length === 0)
+      return setPageMsg("이름을 바꾸지 못했어요. 방장만 바꿀 수 있어요.");
+    setSheet({ ...sheet, name: newName });
+  }
+
+  async function changeIcon(p: SheetPref) {
+    if (!sheet) return;
+    setSheet({ ...sheet, icon: p.icon, color: p.color });
+    const { error } = await supabase
+      .from("sheets")
+      .update({ icon: p.icon, color: p.color })
+      .eq("id", id);
+    if (error) setPageMsg("아이콘을 저장하지 못했어요.");
+  }
+
   function mark(uid: string, idx: number, size = 18) {
     const url = avatars[uid];
     if (url)
@@ -141,7 +173,7 @@ export default function SheetPage() {
 
       const { data, error } = await supabase
         .from("sheets")
-        .select("name, code, max_members, owner_id, theme, palette")
+        .select("name, code, max_members, owner_id, theme, palette, icon, color")
         .eq("id", id)
         .single();
       if (error || !data) return setError("시트를 찾을 수 없어요.");
@@ -513,11 +545,35 @@ export default function SheetPage() {
             ← 내 시트 목록
           </Link>
           <div className="mt-1 flex items-start justify-between gap-2">
-            <h1 className="sheet-title">{sheet.name}</h1>
+            <div className="sheet-head">
+              {isOwner ? (
+                <button
+                  type="button"
+                  className="sicon-btn"
+                  title="눌러서 아이콘 변경"
+                  onClick={() => setIconOpen((v) => !v)}
+                >
+                  <SheetIcon {...prefFrom(id, sheet.icon, sheet.color)} size={40} />
+                </button>
+              ) : (
+                <SheetIcon {...prefFrom(id, sheet.icon, sheet.color)} size={40} />
+              )}
+              <h1 className="sheet-title">{sheet.name}</h1>
+              {isOwner && (
+                <button className="btn-sm" onClick={renameSheet}>
+                  이름 변경
+                </button>
+              )}
+            </div>
             <button className="btn-sm btn-danger" onClick={leaveSheet}>
               나가기
             </button>
           </div>
+          {isOwner && iconOpen && (
+            <div className="mt-2">
+              <IconPicker value={prefFrom(id, sheet.icon, sheet.color)} onChange={changeIcon} />
+            </div>
+          )}
 
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <span className="pill">
