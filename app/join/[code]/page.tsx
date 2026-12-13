@@ -47,7 +47,7 @@ export default function JoinPage() {
   }, [router, code, rawCode]);
 
   function friendly(msg: string) {
-    if (msg.includes("duplicate")) return "이미 쓰고 있는 닉네임이에요. 다른 닉네임을 써 주세요.";
+    if (msg.includes("duplicate")) return "이미 사용 중인 닉네임입니다. 다른 닉네임을 사용해 주십시오.";
     return msg;
   }
 
@@ -74,14 +74,14 @@ export default function JoinPage() {
   return (
     <Shell>
       <div className="panel-flat mx-auto max-w-sm">
-        <h1 className="sheet-title">시트에 초대됐어요</h1>
+        <h1 className="sheet-title">시트에 초대되었습니다</h1>
         <p className="muted mt-1 text-sm">
           공유 코드 <span className="font-mono">{rawCode}</span>
         </p>
         <form onSubmit={join} className="mt-4 flex flex-col gap-2">
           <input
             className="w-full"
-            placeholder="내 닉네임 (한번 정하면 못 바꿔요)"
+            placeholder="내 닉네임 (한 번 정하면 변경할 수 없습니다)"
             value={nick}
             onChange={(e) => setNick(e.target.value)}
             required

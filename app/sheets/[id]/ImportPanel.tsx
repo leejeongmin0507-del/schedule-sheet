@@ -167,8 +167,8 @@ export default function ImportPanel({
       .filter(Boolean)
       .join(", ");
     setMsg(
-      `${parts.join(", ")}을 가져왔어요.` +
-        (skipText ? ` (${skipText}은 건너뛰었어요)` : "")
+      `${parts.join(", ")}을 가져왔습니다.` +
+        (skipText ? ` (${skipText}은 건너뛰었습니다)` : "")
     );
     setBusy(false);
     onDone();
@@ -190,8 +190,8 @@ export default function ImportPanel({
         <PopBox pos={pop.pos} onClose={pop.close}>
           {sources.length === 0 ? (
             <p className="text-sm text-gray-500">
-              가져올 다른 시트가 없어요. 1인 시트를 하나 만들어서 평소 불가
-              날짜를 입력해두면, 여기서 가져올 수 있어요.
+              가져올 다른 시트가 없습니다. 1인 시트를 하나 만들어 평소 불가
+              날짜를 입력해 두면 여기서 가져올 수 있습니다.
             </p>
           ) : (
             <>
@@ -251,9 +251,9 @@ export default function ImportPanel({
                 <span className="text-sm text-gray-500">{msg}</span>
               </div>
               <p className="mt-2 text-xs text-gray-400">
-                이미 입력해둔 날짜와 이미 쓴 달의 메모는 건너뛰고, 원본 시트는
-                그대로 남아요. 가져온 내 월 메모는 이 시트 참여자 모두에게
-                보여요.
+                이미 입력해 둔 날짜와 이미 쓴 달의 메모는 건너뛰며, 원본 시트는
+                그대로 남습니다. 가져온 내 월 메모는 이 시트 참여자 모두에게
+                보입니다.
               </p>
             </>
           )}

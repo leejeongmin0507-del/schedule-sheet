@@ -4,8 +4,8 @@ import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "세션 조율 시트",
-  description: "세션 가능한 날짜를 함께 조율하는 시트",
+  title: "일정 조율 시트",
+  description: "함께 가능한 날짜를 찾는 일정 조율 시트",
 };
 
 export default function RootLayout({

@@ -38,6 +38,29 @@ type Row = {
   } | null;
 };
 
+function Chev({ dir }: { dir: "left" | "right" | "up" | "down" }) {
+  const d = {
+    left: "M15 6l-6 6 6 6",
+    right: "M9 6l6 6-6 6",
+    up: "M6 15l6-6 6 6",
+    down: "M6 9l6 6 6-6",
+  }[dir];
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d={d} />
+    </svg>
+  );
+}
+
 function MoveIcon() {
   return (
     <svg
@@ -142,7 +165,7 @@ export default function SheetsPage() {
   }, [router, load]);
 
   function friendly(msg: string) {
-    if (msg.includes("duplicate")) return "이미 쓰고 있는 닉네임이거나 이미 참여한 시트예요.";
+    if (msg.includes("duplicate")) return "이미 사용 중인 닉네임이거나 이미 참여한 시트입니다.";
     return msg;
   }
 
@@ -176,7 +199,7 @@ export default function SheetsPage() {
   async function acceptInvite(inv: Invite) {
     setInviteMsg("");
     const nick = (inviteNick[inv.id] ?? profile.nickname ?? "").trim();
-    if (!nick) return setInviteMsg("참여할 닉네임을 입력해 주세요.");
+    if (!nick) return setInviteMsg("참여할 닉네임을 입력해 주십시오.");
     const { data, error } = await supabase.rpc("accept_invite", {
       p_invite: inv.id,
       p_nickname: nick,
@@ -197,7 +220,7 @@ export default function SheetsPage() {
 
   async function deleteSheet(sheetId: string, sheetName: string) {
     const ok = window.confirm(
-      `"${sheetName}" 시트를 정말 삭제할까요?\n\n참여자 모두의 불가 날짜와 메모가 함께 사라지고, 되돌릴 수 없어요.`
+      `"${sheetName}" 시트를 정말 삭제하시겠습니까?\n\n참여자 모두의 불가 날짜와 메모가 함께 삭제되며, 되돌릴 수 없습니다.`
     );
     if (!ok) return;
     setMessage("");
@@ -208,7 +231,7 @@ export default function SheetsPage() {
       .select();
     if (error) return setMessage(error.message);
     if (!data || data.length === 0)
-      return setMessage("삭제하지 못했어요. 시트를 만든 사람만 삭제할 수 있어요.");
+      return setMessage("삭제하지 못했습니다. 시트를 만든 사람만 삭제할 수 있습니다.");
     load(me);
   }
 
@@ -245,7 +268,7 @@ export default function SheetsPage() {
       .from("sheets")
       .update({ icon: p.icon, color: p.color })
       .eq("id", r.sheet_id);
-    if (error) setMessage("아이콘을 저장하지 못했어요. SQL을 실행했는지 확인해 주세요.");
+    if (error) setMessage("아이콘을 저장하지 못했습니다. SQL 실행 여부를 확인해 주십시오.");
   }
 
   async function move(sheetId: string, dir: -1 | 1) {
@@ -261,7 +284,7 @@ export default function SheetsPage() {
       ids.map((id, k) => ({ user_id: me, sheet_id: id, pos: k })),
       { onConflict: "user_id,sheet_id" }
     );
-    if (error) setMessage("순서를 저장하지 못했어요. SQL을 실행했는지 확인해 주세요.");
+    if (error) setMessage("순서를 저장하지 못했습니다. SQL 실행 여부를 확인해 주십시오.");
   }
 
   async function dropOn(targetId: string) {
@@ -279,7 +302,7 @@ export default function SheetsPage() {
       ids.map((id, k) => ({ user_id: me, sheet_id: id, pos: k })),
       { onConflict: "user_id,sheet_id" }
     );
-    if (error) setMessage("순서를 저장하지 못했어요. SQL을 실행했는지 확인해 주세요.");
+    if (error) setMessage("순서를 저장하지 못했습니다. SQL 실행 여부를 확인해 주십시오.");
   }
 
   function handleProps(id: string) {
@@ -327,7 +350,7 @@ export default function SheetsPage() {
       <div className="page-grid">
         <section className="panel-flat">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="card-title">내 시트</h2>
+            <span />
             <div className="flex items-center gap-2">
             <button
               className={`btn-sm ${reorder ? "btn-primary" : ""}`}
@@ -360,7 +383,7 @@ export default function SheetsPage() {
               <p className="muted">불러오는 중...</p>
             ) : rows.length === 0 ? (
               <p className="muted">
-                아직 시트가 없어요. 옆에서 만들거나 코드로 참여해보세요.
+                아직 시트가 없습니다. 옆에서 만들거나 코드로 참여해 주십시오.
               </p>
             ) : view === "card" ? (
               <ul className="cards">
@@ -397,45 +420,46 @@ export default function SheetsPage() {
                           {r.sheets?.max_members})
                         </div>
                       </Link>
-                      {isOwner && !reorder && (
-                        <div className="flex flex-wrap gap-1">
-                          <button
-                            className="btn-sm btn-danger"
-                            onClick={() => deleteSheet(r.sheet_id, r.sheets!.name)}
-                          >
-                            삭제
-                          </button>
-                        </div>
-                      )}
-                      {reorder && (
-                        <>
-                          <div className="reorder-veil">
+                      <div className="card-foot">
+                        {reorder ? (
+                          <>
                             <button
-                              className="big-arrow"
+                              className="move-btn"
                               onClick={() => move(r.sheet_id, -1)}
                               disabled={sorted[0]?.sheet_id === r.sheet_id}
                               title="앞으로"
                             >
-                              ◀
+                              <Chev dir="left" />
                             </button>
                             <button
-                              className="big-arrow"
+                              className="move-btn"
                               onClick={() => move(r.sheet_id, 1)}
                               disabled={sorted[sorted.length - 1]?.sheet_id === r.sheet_id}
                               title="뒤로"
                             >
-                              ▶
+                              <Chev dir="right" />
                             </button>
-                          </div>
-                          <button
-                            type="button"
-                            className="drag-handle"
-                            title="잡고 끌어서 이동"
-                            {...handleProps(r.sheet_id)}
-                          >
-                            <MoveIcon />
-                          </button>
-                        </>
+                          </>
+                        ) : (
+                          isOwner && (
+                            <button
+                              className="btn-sm btn-danger"
+                              onClick={() => deleteSheet(r.sheet_id, r.sheets!.name)}
+                            >
+                              삭제
+                            </button>
+                          )
+                        )}
+                      </div>
+                      {reorder && (
+                        <button
+                          type="button"
+                          className="drag-handle"
+                          title="잡고 끌어서 이동"
+                          {...handleProps(r.sheet_id)}
+                        >
+                          <MoveIcon />
+                        </button>
                       )}
                     </li>
                   );
@@ -475,7 +499,6 @@ export default function SheetsPage() {
                         </Link>
                         {reorder ? (
                           <>
-                            <div className="reorder-veil" />
                             <div className="list-ctrl">
                               <button
                                 type="button"
@@ -486,18 +509,18 @@ export default function SheetsPage() {
                                 <MoveIcon />
                               </button>
                               <button
-                                className="big-arrow sm"
+                                className="move-btn"
                                 onClick={() => move(r.sheet_id, -1)}
                                 disabled={sorted[0]?.sheet_id === r.sheet_id}
                               >
-                                ▲
+                                <Chev dir="up" />
                               </button>
                               <button
-                                className="big-arrow sm"
+                                className="move-btn"
                                 onClick={() => move(r.sheet_id, 1)}
                                 disabled={sorted[sorted.length - 1]?.sheet_id === r.sheet_id}
                               >
-                                ▼
+                                <Chev dir="down" />
                               </button>
                             </div>
                           </>
@@ -554,7 +577,7 @@ export default function SheetsPage() {
                 value={max}
                 onChange={(e) => setMax(Number(e.target.value))}
               >
-                {[1, 2, 3, 4, 5, 6].map((n) => (
+                {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
                   <option key={n} value={n}>
                     최대 {n}명
                   </option>
@@ -562,7 +585,7 @@ export default function SheetsPage() {
               </select>
               <input
                 className="w-full"
-                placeholder="내 닉네임 (한번 정하면 못 바꿔요)"
+                placeholder="내 닉네임 (한 번 정하면 변경할 수 없습니다)"
                 value={nick1}
                 onChange={(e) => setNick1(e.target.value)}
                 required
@@ -586,7 +609,7 @@ export default function SheetsPage() {
               />
               <input
                 className="w-full"
-                placeholder="내 닉네임 (한번 정하면 못 바꿔요)"
+                placeholder="내 닉네임 (한 번 정하면 변경할 수 없습니다)"
                 value={nick2}
                 onChange={(e) => setNick2(e.target.value)}
                 required
@@ -602,14 +625,14 @@ export default function SheetsPage() {
             <h2 className="card-title">Invitations</h2>
             {inviteMsg && <p className="msg-err mt-2">{inviteMsg}</p>}
             {shownInvites.length === 0 ? (
-              <p className="muted mt-2 text-sm">받은 초대가 없어요.</p>
+              <p className="muted mt-2 text-sm">받은 초대가 없습니다.</p>
             ) : (
               <ul className="mt-3 flex flex-col gap-2">
                 {shownInvites.map((inv) => (
                   <li key={inv.id} className="invite-card">
                     <p className="text-sm">
                       <b>{inv.inviter_name}</b>님이 <b>{inv.sheet_name}</b> 시트에
-                      초대했어요.
+                      초대했습니다.
                     </p>
                     <input
                       className="w-full"

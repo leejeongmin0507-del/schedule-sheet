@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import Shell from "@/components/Shell";
 import { IconPicker, SheetIcon, prefFrom, type SheetPref } from "@/components/sheetIcons";
@@ -121,7 +120,7 @@ export default function SheetPage() {
 
   async function renameSheet() {
     if (!sheet) return;
-    const input = window.prompt("새 시트 이름을 입력하세요", sheet.name);
+    const input = window.prompt("새 시트 이름을 입력하십시오", sheet.name);
     if (input === null) return;
     const newName = input.trim();
     if (!newName || newName === sheet.name) return;
@@ -133,7 +132,7 @@ export default function SheetPage() {
       .select();
     if (error) return setPageMsg(error.message);
     if (!data || data.length === 0)
-      return setPageMsg("이름을 바꾸지 못했어요. 방장만 바꿀 수 있어요.");
+      return setPageMsg("이름을 변경하지 못했습니다. 방장만 변경할 수 있습니다.");
     setSheet({ ...sheet, name: newName });
   }
 
@@ -144,7 +143,7 @@ export default function SheetPage() {
       .from("sheets")
       .update({ icon: p.icon, color: p.color })
       .eq("id", id);
-    if (error) setPageMsg("아이콘을 저장하지 못했어요.");
+    if (error) setPageMsg("아이콘을 저장하지 못했습니다.");
   }
 
   function mark(uid: string, idx: number, size = 18) {
@@ -177,7 +176,7 @@ export default function SheetPage() {
         .select("name, code, max_members, owner_id, theme, palette, icon, color")
         .eq("id", id)
         .single();
-      if (error || !data) return setError("시트를 찾을 수 없어요.");
+      if (error || !data) return setError("시트를 찾을 수 없습니다.");
       setSheet(data as Sheet);
       await loadMembers();
     }
@@ -432,7 +431,7 @@ export default function SheetPage() {
         if (ins.error.code !== "23505" || attempt === 1)
           return setDayMsg(ins.error.message);
       }
-      setDayMsg("저장했어요!");
+      setDayMsg("저장했습니다.");
       loadMonth();
     } finally {
       savingRef.current = false;
@@ -461,13 +460,13 @@ export default function SheetPage() {
     if (error) return setDayMsg(error.message);
     setMySlots([]);
     setMyMemo("");
-    setDayMsg("일정을 삭제했어요.");
+    setDayMsg("일정을 삭제했습니다.");
     loadMonth();
   }
 
   async function kickMember(userId: string, nickname: string) {
     const ok = window.confirm(
-      `"${nickname}" 님을 시트에서 내보낼까요?\n\n이 사람이 입력한 불가 날짜와 메모가 모두 삭제돼요.`
+      `"${nickname}" 님을 시트에서 내보내시겠습니까?\n\n이 사용자가 입력한 불가 날짜와 메모가 모두 삭제됩니다.`
     );
     if (!ok) return;
     setPageMsg("");
@@ -489,7 +488,7 @@ export default function SheetPage() {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      window.prompt("이 링크를 복사해서 공유하세요", link);
+      window.prompt("이 링크를 복사하여 공유하십시오", link);
     }
   }
 
@@ -498,11 +497,11 @@ export default function SheetPage() {
     const owner = sheet.owner_id === me;
     const extra = owner
       ? members.length > 1
-        ? "방장 자리는 가장 먼저 들어온 참여자에게 넘어가요.\n"
-        : "혼자 남은 시트라서 나가면 시트가 삭제돼요.\n"
+        ? "방장 자리는 가장 먼저 들어온 참여자에게 넘어갑니다.\n"
+        : "혼자 남은 시트이므로 나가면 시트가 삭제됩니다.\n"
       : "";
     const ok = window.confirm(
-      `"${sheet.name}" 시트에서 나갈까요?\n\n${extra}내가 입력한 불가 날짜와 메모는 모두 삭제돼요.`
+      `"${sheet.name}" 시트에서 나가시겠습니까?\n\n${extra}내가 입력한 불가 날짜와 메모는 모두 삭제됩니다.`
     );
     if (!ok) return;
     setPageMsg("");
@@ -542,9 +541,6 @@ export default function SheetPage() {
       <div className="sheet-grid">
         {/* 시트 정보 */}
         <section className="card area-info">
-          <Link href="/sheets" className="muted text-sm">
-            ← 내 시트 목록
-          </Link>
           <div className="sheet-head mt-1">
             {isOwner ? (
               <button
@@ -752,7 +748,7 @@ export default function SheetPage() {
           </div>
           {!selectedDay && (
             <p className="muted mt-1 text-sm">
-              달력에서 날짜를 누르면 여기서 불가능한 시간을 입력할 수 있어요.
+              달력에서 날짜를 누르면 여기서 불가능한 시간을 입력할 수 있습니다.
             </p>
           )}
           {selectedDay && (
@@ -785,7 +781,7 @@ export default function SheetPage() {
 
               <input
                 className="mt-3 w-full"
-                placeholder="불가 사유 메모 (안 써도 돼요)"
+                placeholder="불가 사유 메모 (선택 사항)"
                 value={myMemo}
                 onChange={(e) => setMyMemo(e.target.value)}
                 maxLength={100}

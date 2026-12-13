@@ -100,7 +100,7 @@ async function toSquareBlob(file: File, size = 256): Promise<Blob> {
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
       const i = new Image();
       i.onload = () => resolve(i);
-      i.onerror = () => reject(new Error("이미지를 읽을 수 없어요."));
+      i.onerror = () => reject(new Error("이미지를 읽을 수 없습니다."));
       i.src = url;
     });
     const side = Math.min(img.width, img.height);
@@ -121,7 +121,7 @@ async function toSquareBlob(file: File, size = 256): Promise<Blob> {
     );
     return await new Promise<Blob>((resolve, reject) =>
       canvas.toBlob(
-        (b) => (b ? resolve(b) : reject(new Error("이미지를 변환하지 못했어요."))),
+        (b) => (b ? resolve(b) : reject(new Error("이미지를 변환하지 못했습니다."))),
         "image/jpeg",
         0.85
       )
@@ -172,7 +172,7 @@ export default function SettingsPage() {
 
   async function saveNick() {
     const r = await patch("nick", { nickname: nick.trim() || null });
-    if (!r.error) say("nick", "저장했어요!");
+    if (!r.error) say("nick", "저장했습니다.");
   }
 
   async function uploadAvatar(e: React.ChangeEvent<HTMLInputElement>) {
@@ -189,31 +189,31 @@ export default function SettingsPage() {
       if (up.error) return say("avatar", up.error.message);
       const { data } = supabase.storage.from("avatars").getPublicUrl(path);
       const r = await patch("avatar", { avatar_url: `${data.publicUrl}?v=${Date.now()}` });
-      if (!r.error) say("avatar", "바꿨어요!");
+      if (!r.error) say("avatar", "변경했습니다.");
     } catch (err) {
-      say("avatar", err instanceof Error ? err.message : "올리지 못했어요.");
+      say("avatar", err instanceof Error ? err.message : "올리지 못했습니다.");
     }
   }
 
   async function removeAvatar() {
     await supabase.storage.from("avatars").remove([`${me}/avatar.jpg`]);
     const r = await patch("avatar", { avatar_url: null });
-    if (!r.error) say("avatar", "지웠어요.");
+    if (!r.error) say("avatar", "삭제했습니다.");
   }
 
   async function changePassword(e: React.FormEvent) {
     e.preventDefault();
     say("pw", "");
-    if (newPw.length < 6) return say("pw", "새 비밀번호는 6자 이상이어야 해요.");
-    if (newPw !== newPw2) return say("pw", "새 비밀번호가 서로 달라요.");
+    if (newPw.length < 6) return say("pw", "새 비밀번호는 6자 이상이어야 합니다.");
+    if (newPw !== newPw2) return say("pw", "새 비밀번호가 서로 다릅니다.");
     const check = await supabase.auth.signInWithPassword({ email, password: curPw });
-    if (check.error) return say("pw", "현재 비밀번호가 틀려요.");
+    if (check.error) return say("pw", "현재 비밀번호가 틀립니다.");
     const { error } = await supabase.auth.updateUser({ password: newPw });
     if (error) return say("pw", error.message);
     setCurPw("");
     setNewPw("");
     setNewPw2("");
-    say("pw", "비밀번호를 바꿨어요!");
+    say("pw", "비밀번호를 변경했습니다.");
   }
 
   async function logout() {
@@ -358,7 +358,7 @@ export default function SettingsPage() {
             </div>
           </div>
           <p className="muted mt-2 text-xs">
-            {msg.look || "누르면 바로 적용돼요. 테마와 색은 내 화면에만 적용돼요."}
+            {msg.look || "누르면 바로 적용됩니다. 테마와 색은 내 화면에만 적용됩니다."}
           </p>
           <ThemePreview />
         </section>
@@ -395,7 +395,7 @@ export default function SettingsPage() {
             />
             <button className="btn-primary py-2">비밀번호 변경</button>
             {msg.pw && (
-              <p className={msg.pw.includes("바꿨") ? "muted text-sm" : "msg-err"}>
+              <p className={msg.pw.includes("변경했") ? "muted text-sm" : "msg-err"}>
                 {msg.pw}
               </p>
             )}

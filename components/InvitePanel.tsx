@@ -7,8 +7,8 @@ import { PopBox, useSidePop } from "@/components/SidePop";
 type Cand = { user_id: string; nickname: string; shared_sheet: string };
 
 function errText(msg: string) {
-  if (msg.includes("invites_off")) return "이 시트는 초대가 꺼져 있어요.";
-  if (msg.includes("not_member")) return "이 시트의 참여자만 초대할 수 있어요.";
+  if (msg.includes("invites_off")) return "이 시트는 초대가 꺼져 있습니다.";
+  if (msg.includes("not_member")) return "이 시트의 참여자만 초대할 수 있습니다.";
   return msg;
 }
 
@@ -43,7 +43,7 @@ export default function InvitePanel({ sheetId }: { sheetId: string }) {
       p_users: picked,
     });
     if (error) return setMsg(errText(error.message));
-    setMsg(`${data}명에게 초대를 보냈어요.`);
+    setMsg(`${data}명에게 초대를 보냈습니다.`);
     setCands((old) => (old ?? []).filter((c) => !picked.includes(c.user_id)));
     setPicked([]);
   }
@@ -60,7 +60,7 @@ export default function InvitePanel({ sheetId }: { sheetId: string }) {
             {cands === null ? (
               <p className="muted text-sm">불러오는 중...</p>
             ) : cands.length === 0 ? (
-              <p className="muted text-sm">초대할 수 있는 사람이 없어요.</p>
+              <p className="muted text-sm">초대할 수 있는 사람이 없습니다.</p>
             ) : (
               <>
                 <ul className="flex flex-col gap-1">

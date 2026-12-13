@@ -37,9 +37,9 @@ export default function Home() {
   }, [router]);
 
   function friendly(msg: string) {
-    if (msg.includes("Invalid login")) return "아이디 또는 비밀번호가 틀렸어요.";
-    if (msg.includes("already registered")) return "이미 쓰고 있는 아이디예요.";
-    if (msg.includes("at least")) return "비밀번호는 6자 이상이어야 해요.";
+    if (msg.includes("Invalid login")) return "아이디 또는 비밀번호가 틀렸습니다.";
+    if (msg.includes("already registered")) return "이미 사용 중인 아이디입니다.";
+    if (msg.includes("at least")) return "비밀번호는 6자 이상이어야 합니다.";
     return msg;
   }
 
@@ -49,7 +49,7 @@ export default function Home() {
 
     const cleanId = userId.trim().toLowerCase();
     if (!ID_RULE.test(cleanId)) {
-      return setMessage("아이디는 영문 소문자, 숫자, _ 만 써서 3~20자로 만들어주세요.");
+      return setMessage("아이디는 영문 소문자, 숫자, _ 만 사용하여 3~20자로 만들어 주십시오.");
     }
 
     setLoading(true);
@@ -59,7 +59,7 @@ export default function Home() {
       const { data, error } = await supabase.auth.signUp({ email, password });
       if (error) setMessage(friendly(error.message));
       else if (data.session) go();
-      else setMessage("가입은 됐는데 바로 로그인되지 않았어요. 로그인 탭에서 다시 시도해주세요.");
+      else setMessage("가입은 완료되었으나 바로 로그인되지 않았습니다. 로그인 탭에서 다시 시도해 주십시오.");
     } else {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) setMessage(friendly(error.message));
@@ -77,12 +77,12 @@ export default function Home() {
     <main className="grid min-h-screen place-items-center p-4">
       <div className="card w-full max-w-sm" style={{ padding: 26 }}>
         <div className="avatar mb-3">S</div>
-        <h1 className="text-2xl font-bold">세션 조율 시트</h1>
-        <p className="muted mb-5 mt-1">가능한 날짜를 함께 맞춰봐요</p>
+        <h1 className="text-2xl font-bold">일정 조율 시트</h1>
+        <p className="muted mb-5 mt-1">안 되는 날만 찍으면, 되는 날이 보입니다</p>
 
         {invited && (
           <p className="pill mb-3">
-            초대 링크로 오셨네요! 가입하거나 로그인하면 바로 시트로 이동해요.
+            초대 링크로 오셨습니다. 가입하거나 로그인하면 바로 시트로 이동합니다.
           </p>
         )}
 
@@ -130,8 +130,8 @@ export default function Home() {
 
         {mode === "signup" && (
           <p className="muted mt-3 text-xs">
-            이메일을 받지 않아서 비밀번호를 잊어버리면 직접 찾을 수 없어요. 꼭
-            기억해두세요.
+            이메일을 받지 않아 비밀번호를 잊어버리면 직접 찾을 수 없습니다. 꼭
+            기억해 두십시오.
           </p>
         )}
       </div>

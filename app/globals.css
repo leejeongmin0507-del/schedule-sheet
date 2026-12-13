@@ -93,7 +93,7 @@ body[data-theme="dark"] {
   color-scheme: dark;
 }
 
-/* ===== 블록 색상 팔레트 (참여자 1~6번 색, R G B) ===== */
+/* ===== 블록 색상 팔레트 (참여자 1~10번 색, R G B) ===== */
 /* 1 powerful */
 :root,
 [data-pal="1"] {
@@ -103,6 +103,10 @@ body[data-theme="dark"] {
   --p4: 31 181 160;
   --p5: 255 149 49;
   --p6: 138 58 216;
+  --p7: 0 150 255;
+  --p8: 120 200 40;
+  --p9: 255 90 170;
+  --p10: 110 70 40;
 }
 /* 2 futuristic */
 [data-pal="2"] {
@@ -112,6 +116,10 @@ body[data-theme="dark"] {
   --p4: 0 184 255;
   --p5: 255 61 154;
   --p6: 23 0 85;
+  --p7: 255 214 0;
+  --p8: 255 120 0;
+  --p9: 0 200 90;
+  --p10: 140 140 160;
 }
 /* 3 modern */
 [data-pal="3"] {
@@ -121,6 +129,10 @@ body[data-theme="dark"] {
   --p4: 217 83 79;
   --p5: 107 127 166;
   --p6: 0 0 0;
+  --p7: 155 89 182;
+  --p8: 241 196 15;
+  --p9: 88 214 141;
+  --p10: 160 160 160;
 }
 /* 4 popular */
 [data-pal="4"] {
@@ -130,6 +142,10 @@ body[data-theme="dark"] {
   --p4: 232 96 122;
   --p5: 127 176 105;
   --p6: 57 62 70;
+  --p7: 86 130 220;
+  --p8: 200 200 90;
+  --p9: 170 100 70;
+  --p10: 150 150 170;
 }
 /* 5 vintage */
 [data-pal="5"] {
@@ -139,6 +155,10 @@ body[data-theme="dark"] {
   --p4: 61 106 138;
   --p5: 18 20 32;
   --p6: 88 81 35;
+  --p7: 150 100 60;
+  --p8: 110 60 100;
+  --p9: 200 180 120;
+  --p10: 70 130 130;
 }
 /* 6 무채색: 명도로만 구분 (색이 옅어 보이지 않게 불투명도를 조금 높임) */
 [data-pal="6"] {
@@ -148,6 +168,10 @@ body[data-theme="dark"] {
   --p4: 176 176 176;
   --p5: 102 102 102;
   --p6: 208 208 208;
+  --p7: 46 46 46;
+  --p8: 158 158 158;
+  --p9: 84 84 84;
+  --p10: 192 192 192;
   --fa: 0.3;
   --ca: 0.85;
 }
@@ -161,6 +185,7 @@ body[data-theme="dark"][data-pal="5"] {
 body[data-theme="dark"][data-pal="6"] {
   --p1: 240 240 240; --p2: 120 120 120; --p3: 196 196 196;
   --p4: 90 90 90; --p5: 160 160 160; --p6: 60 60 60;
+  --p7: 210 210 210; --p8: 105 105 105; --p9: 176 176 176; --p10: 75 75 75;
   --fa: 0.4; --ca: 0.85;
 }
 
@@ -1086,4 +1111,38 @@ input[type="checkbox"] {
   margin-top: 14px;
   padding-top: 12px;
   border-top: 1px solid var(--line);
+}
+
+.card-foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+}
+.move-btn {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 999px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+.move-btn:hover:not(:disabled) {
+  background: var(--ink);
+  color: var(--card);
+}
+.move-btn:disabled {
+  opacity: 0.3;
+}
+.sheet-card.reordering,
+.item.reordering {
+  outline: 2px dashed var(--line);
+  outline-offset: -2px;
+}
+.drag-handle {
+  width: 30px;
+  height: 30px;
 }
