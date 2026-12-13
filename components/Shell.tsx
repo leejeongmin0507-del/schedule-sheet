@@ -14,8 +14,8 @@ import {
 
 const TABS = [
   { href: "/sheets", label: "Sheets", match: ["/sheets", "/join"] },
-  { href: "/settings", label: "Settings", match: ["/settings"] },
   { href: "/personal", label: "Personal", match: ["/personal"] },
+  { href: "/settings", label: "Settings", match: ["/settings"] },
 ];
 
 export function Avatar({

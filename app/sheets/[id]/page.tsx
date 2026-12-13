@@ -67,6 +67,7 @@ export default function SheetPage() {
 
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [members, setMembers] = useState<Member[]>([]);
+  const [avatars, setAvatars] = useState<Record<string, string>>({});
   const [me, setMe] = useState("");
   const [error, setError] = useState("");
   const [pageMsg, setPageMsg] = useState("");
@@ -95,8 +96,42 @@ export default function SheetPage() {
       .select("user_id, nickname, color_idx")
       .eq("sheet_id", id)
       .order("joined_at");
-    setMembers((m as Member[]) ?? []);
+    const list = (m as Member[]) ?? [];
+    setMembers(list);
+    if (list.length > 0) {
+      const { data: ps } = await supabase
+        .from("profiles")
+        .select("user_id, avatar_url")
+        .in(
+          "user_id",
+          list.map((x) => x.user_id)
+        );
+      const map: Record<string, string> = {};
+      (ps ?? []).forEach((r: { user_id: string; avatar_url: string | null }) => {
+        if (r.avatar_url) map[r.user_id] = r.avatar_url;
+      });
+      setAvatars(map);
+    }
   }, [id]);
+
+  function mark(uid: string, idx: number, size = 18) {
+    const url = avatars[uid];
+    if (url)
+      return (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={url}
+          alt=""
+          className="avatar-img"
+          style={{
+            width: size,
+            height: size,
+            boxShadow: `0 0 0 2px rgb(var(--p${idx}))`,
+          }}
+        />
+      );
+    return <span className="dot" style={{ background: `rgb(var(--p${idx}))` }} />;
+  }
 
   useEffect(() => {
     async function init() {
@@ -499,10 +534,7 @@ export default function SheetPage() {
           <div className="mt-3 flex flex-wrap gap-2">
             {members.map((m) => (
               <span key={m.user_id} className="tag">
-                <span
-                  className="dot"
-                  style={{ background: `rgb(var(--p${m.color_idx}))` }}
-                />
+                {mark(m.user_id, m.color_idx)}
                 {m.nickname}
                 {m.user_id === sheet.owner_id && (
                   <span className="muted text-xs">(방장)</span>
@@ -723,10 +755,7 @@ export default function SheetPage() {
                 return (
                   <li key={m.user_id}>
                     <div className="mb-1 flex items-center gap-2 text-sm font-bold">
-                      <span
-                        className="dot"
-                        style={{ background: `rgb(var(--p${m.color_idx}))` }}
-                      />
+                      {mark(m.user_id, m.color_idx, 20)}
                       {m.nickname}
                     </div>
                     <textarea

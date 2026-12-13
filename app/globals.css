@@ -141,7 +141,7 @@ body[data-theme="dark"] {
   --p6: 88 81 35;
 }
 /* 6 무채색: 명도로만 구분 (색이 옅어 보이지 않게 불투명도를 조금 높임) */
-body[data-pal="6"] {
+[data-pal="6"] {
   --p1: 26 26 26;
   --p2: 140 140 140;
   --p3: 68 68 68;
@@ -537,6 +537,7 @@ input[type="checkbox"] {
 /* ===== 달력 ===== */
 .cal {
   --gap: 4px;
+  --cell-ratio: 1 / 0.95;
   --cell-h: 116px;
   --day-row: 26px;
   --lane-h: 22px;
@@ -572,7 +573,8 @@ input[type="checkbox"] {
   top: 0;
   left: 0;
   right: 0;
-  height: var(--cell-h);
+  bottom: 0;
+  z-index: 1;
   pointer-events: none;
   grid-template-rows: var(--day-row) repeat(3, var(--lane-h)) 1fr;
   row-gap: var(--lane-gap);
@@ -582,7 +584,9 @@ input[type="checkbox"] {
   align-items: flex-start;
   justify-content: flex-start;
   width: 100%;
-  height: var(--cell-h);
+  align-self: start;
+  aspect-ratio: var(--cell-ratio);
+  min-height: var(--cell-h);
   padding: 6px;
   overflow: hidden;
   text-align: left;
@@ -600,6 +604,8 @@ input[type="checkbox"] {
   padding: 5px;
 }
 .day-num {
+  position: relative;
+  z-index: 2;
   font-size: 13px;
   font-weight: 700;
   line-height: 1;
@@ -756,4 +762,111 @@ input[type="checkbox"] {
 .memo-box:not(.mine):focus {
   outline: none;
   background: var(--surface);
+}
+
+
+/* ===== 시트 아이콘 / 꾸미기 ===== */
+.sicon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border-radius: 10px;
+}
+.sheet-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--rc);
+}
+.picker-icons,
+.picker-colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.picker-icons button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 8px;
+  color: var(--ink);
+}
+.picker-icons button.on {
+  background: var(--ink);
+  color: var(--card);
+  border-color: var(--ink);
+}
+.picker-colors button {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 999px;
+  border: 2px solid transparent;
+}
+.picker-colors button.on {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 2px var(--card) inset;
+}
+
+/* ===== 설정 미리보기 ===== */
+.preview {
+  margin-top: 14px;
+  padding: 12px;
+  background: var(--surface);
+  border-radius: var(--rc);
+}
+.cal.mini {
+  --gap: 3px;
+  --cell-h: 66px;
+  --day-row: 18px;
+  --lane-h: 11px;
+  --lane-gap: 2px;
+}
+.cal.mini .cal-cell {
+  aspect-ratio: auto;
+  padding: 4px;
+}
+.cal.mini .day-num {
+  font-size: 11px;
+}
+.swatch-row {
+  display: flex;
+  overflow: hidden;
+  border-radius: 6px;
+}
+.swatch-row i {
+  display: block;
+  width: 14px;
+  height: 18px;
+}
+.opt-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.opt {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 8px 10px;
+  background: var(--card);
+  border: 2px solid var(--line);
+  border-radius: var(--rc);
+  font-size: 12px;
+  font-weight: 700;
+}
+.opt.active {
+  border-color: var(--ink);
 }

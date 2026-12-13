@@ -19,6 +19,79 @@ const THEMES: { key: Theme; letter: string; label: string }[] = [
   { key: "beige", letter: "C", label: "웜 베이지" },
   { key: "dark", letter: "D", label: "다크" },
 ];
+const THEME_SW: Record<Theme, string[]> = {
+  soft: ["#c9daf0", "#ffffff", "#8db8f5"],
+  mono: ["#bdbdbd", "#f5f5f5", "#5f5f5f"],
+  beige: ["#d9d7cc", "#f8f7f2", "#f0d24c"],
+  dark: ["#2a2c31", "#3e4147", "#4f8cff"],
+};
+
+function ThemePreview() {
+  const full = (col: number, span: number, idx: number) => (
+    <div
+      key={`f${col}${idx}`}
+      className="bar-full"
+      style={{
+        gridColumn: `${col} / span ${span}`,
+        backgroundColor: `rgb(var(--p${idx}) / var(--fa))`,
+      }}
+    />
+  );
+  const chip = (col: number, span: number, row: number, bg: string) => (
+    <div
+      key={`c${col}${row}`}
+      className="bar-chip"
+      style={{
+        gridColumn: `${col} / span ${span}`,
+        gridRow: row,
+        background: bg,
+        marginLeft: 5,
+        marginRight: 5,
+        borderRadius: 999,
+      }}
+    />
+  );
+  const col = (i: number) => `rgb(var(--p${i}) / var(--ca))`;
+  const stripes = `repeating-linear-gradient(135deg, ${col(1)} 0px 10px, ${col(2)} 10px 20px)`;
+  const weeks: { days: number[]; bars: React.ReactNode[] }[] = [
+    {
+      days: [1, 2, 3, 4, 5, 6, 7],
+      bars: [
+        full(1, 2, 1),
+        full(4, 1, 2),
+        chip(5, 2, 2, col(3)),
+        <div
+          key="g"
+          className="bar-full bar-gray"
+          style={{ gridColumn: "7 / span 1" }}
+        />,
+      ],
+    },
+    {
+      days: [8, 9, 10, 11, 12, 13, 14],
+      bars: [chip(1, 3, 2, stripes), full(5, 1, 3), full(6, 1, 1), chip(2, 2, 3, col(2))],
+    },
+  ];
+  return (
+    <div className="preview">
+      <div className="cal mini">
+        {weeks.map((w, wi) => (
+          <div key={wi} className="week">
+            <div className="week-cells">
+              {w.days.map((d) => (
+                <div key={d} className={`cal-cell ${d === 11 ? "selected" : ""}`}>
+                  <span className="day-num">{d}</span>
+                </div>
+              ))}
+            </div>
+            <div className="week-bars">{w.bars}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 const PALETTE_NAMES = ["powerful", "futuristic", "modern", "popular", "vintage", "무채색"];
 
 async function toSquareBlob(file: File, size = 256): Promise<Blob> {
@@ -203,30 +276,39 @@ export default function SettingsPage() {
           <h2 className="card-title">Appearance</h2>
           <div className="ctl">
             <span className="ctl-label">theme</span>
-            <div className="seg">
+            <div className="opt-grid">
               {THEMES.map((t) => (
                 <button
                   key={t.key}
-                  title={t.label}
-                  className={profile.theme === t.key ? "active" : ""}
+                  className={`opt ${profile.theme === t.key ? "active" : ""}`}
                   onClick={() => patch("look", { theme: t.key })}
                 >
-                  {t.letter}
+                  <span className="swatch-row">
+                    {THEME_SW[t.key].map((c) => (
+                      <i key={c} style={{ background: c }} />
+                    ))}
+                  </span>
+                  {t.label}
                 </button>
               ))}
             </div>
           </div>
           <div className="ctl">
             <span className="ctl-label">block color</span>
-            <div className="seg">
+            <div className="opt-grid">
               {[1, 2, 3, 4, 5, 6].map((k) => (
                 <button
                   key={k}
-                  title={PALETTE_NAMES[k - 1]}
-                  className={profile.palette === k ? "active" : ""}
+                  data-pal={k}
+                  className={`opt ${profile.palette === k ? "active" : ""}`}
                   onClick={() => patch("look", { palette: k })}
                 >
-                  {k}
+                  <span className="swatch-row">
+                    {[1, 2, 3, 4, 5, 6].map((i) => (
+                      <i key={i} style={{ background: `rgb(var(--p${i}))` }} />
+                    ))}
+                  </span>
+                  {PALETTE_NAMES[k - 1]}
                 </button>
               ))}
             </div>
@@ -251,8 +333,9 @@ export default function SettingsPage() {
             </div>
           </div>
           <p className="muted mt-2 text-xs">
-            {msg.look || "테마와 색은 내 화면에만 적용돼요."}
+            {msg.look || "누르면 바로 적용돼요. 테마와 색은 내 화면에만 적용돼요."}
           </p>
+          <ThemePreview />
         </section>
 
         <section className="panel-flat">
