@@ -695,8 +695,7 @@ input[type="checkbox"] {
       calc(7 * var(--ratio) * (100dvh - 260px) / 6 + 24px + 36px),
       1000px
     );
-    grid-template-columns: 270px minmax(0, var(--cal-w)) minmax(230px, 320px);
-    justify-content: center;
+    grid-template-columns: minmax(270px, 1fr) minmax(0, var(--cal-w)) minmax(250px, 1fr);
     grid-template-areas:
       "info cal memo"
       "day  cal memo";
@@ -985,10 +984,10 @@ input[type="checkbox"] {
   z-index: 2;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 0 10px;
+  justify-content: center;
+  gap: 14px;
   border-radius: inherit;
-  background: color-mix(in srgb, var(--surface) 62%, transparent);
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
 }
 .big-arrow {
   display: grid;
@@ -1019,5 +1018,72 @@ input[type="checkbox"] {
   border-radius: 8px;
   background: var(--btn-bg);
   color: var(--btn-ink);
-  cursor: grab;
+}
+
+.item.reordering {
+  position: relative;
+}
+.list-ctrl {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.list-ctrl .drag-handle {
+  position: static;
+}
+.big-arrow.sm {
+  width: 34px;
+  height: 34px;
+  font-size: 14px;
+}
+.item.reordering .reorder-veil {
+  border-radius: 16px;
+}
+.item.reordering > a,
+.item.reordering > .sicon-btn {
+  position: relative;
+  z-index: 0;
+}
+
+/* ===== 시트 정보 카드 ===== */
+.info-meta {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.info-h {
+  margin: 16px 0 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.member-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+  font-weight: 600;
+}
+.member-row:last-child {
+  border-bottom: 0;
+}
+.member-row .grow {
+  flex: 1;
+  min-width: 0;
+}
+.info-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 14px;
+}
+.info-foot {
+  display: flex;
+  gap: 6px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
 }

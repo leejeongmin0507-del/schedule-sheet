@@ -21,7 +21,6 @@ type Sheet = {
   palette: number;
   icon: string | null;
   color: number | null;
-  invites_on: boolean | null;
 };
 type Member = { user_id: string; nickname: string; color_idx: number };
 type Entry = {
@@ -138,16 +137,6 @@ export default function SheetPage() {
     setSheet({ ...sheet, name: newName });
   }
 
-  async function toggleInvites(next: boolean) {
-    if (!sheet) return;
-    setSheet({ ...sheet, invites_on: next });
-    const { error } = await supabase
-      .from("sheets")
-      .update({ invites_on: next })
-      .eq("id", id);
-    if (error) setPageMsg("초대 설정을 저장하지 못했어요.");
-  }
-
   async function changeIcon(p: SheetPref) {
     if (!sheet) return;
     setSheet({ ...sheet, icon: p.icon, color: p.color });
@@ -185,7 +174,7 @@ export default function SheetPage() {
 
       const { data, error } = await supabase
         .from("sheets")
-        .select("name, code, max_members, owner_id, theme, palette, icon, color, invites_on")
+        .select("name, code, max_members, owner_id, theme, palette, icon, color")
         .eq("id", id)
         .single();
       if (error || !data) return setError("시트를 찾을 수 없어요.");
@@ -573,7 +562,51 @@ export default function SheetPage() {
               {sheet.name}
             </h1>
           </div>
-          <div className="mt-2 flex flex-wrap gap-2">
+          {isOwner && iconOpen && (
+            <div className="mt-2">
+              <IconPicker value={prefFrom(id, sheet.icon, sheet.color)} onChange={changeIcon} />
+            </div>
+          )}
+          <p className="info-meta">
+            공유 코드 <span className="font-mono">{sheet.code}</span>
+          </p>
+
+          <h3 className="info-h">
+            멤버 ({members.length}/{sheet.max_members})
+          </h3>
+          <ul>
+            {members.map((m) => (
+              <li key={m.user_id} className="member-row">
+                {mark(m.user_id, m.color_idx)}
+                <span className="grow truncate">
+                  {m.nickname}
+                  {m.user_id === sheet.owner_id && (
+                    <span className="muted ml-1 text-xs">(방장)</span>
+                  )}
+                </span>
+                {isOwner && m.user_id !== me && (
+                  <button
+                    onClick={() => kickMember(m.user_id, m.nickname)}
+                    className="btn-sm btn-danger"
+                  >
+                    내보내기
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+
+          <div className="info-actions">
+            <button className="btn-sm" onClick={copyInvite}>
+              {copied ? "복사됨!" : "초대 링크 복사"}
+            </button>
+            <InvitePanel sheetId={id} />
+            <ImportPanel sheetId={id} me={me} onDone={loadMonth} />
+          </div>
+
+          {pageMsg && <p className="msg-err mt-2">{pageMsg}</p>}
+
+          <div className="info-foot">
             {isOwner && (
               <button className="btn-sm" onClick={renameSheet}>
                 이름 변경
@@ -583,54 +616,6 @@ export default function SheetPage() {
               나가기
             </button>
           </div>
-          {isOwner && iconOpen && (
-            <div className="mt-2">
-              <IconPicker value={prefFrom(id, sheet.icon, sheet.color)} onChange={changeIcon} />
-            </div>
-          )}
-
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            <span className="pill">
-              공유 코드 <span className="font-mono">{sheet.code}</span>
-            </span>
-            <span className="pill">
-              {members.length}/{sheet.max_members}명
-            </span>
-            <button className="btn-sm" onClick={copyInvite}>
-              {copied ? "복사됨!" : "초대 링크 복사"}
-            </button>
-            <InvitePanel
-              sheetId={id}
-              invitesOn={sheet.invites_on !== false}
-              isOwner={isOwner}
-              onToggle={toggleInvites}
-            />
-          </div>
-
-          <div className="mt-3 flex flex-wrap gap-2">
-            {members.map((m) => (
-              <span key={m.user_id} className="tag">
-                {mark(m.user_id, m.color_idx)}
-                {m.nickname}
-                {m.user_id === sheet.owner_id && (
-                  <span className="muted text-xs">(방장)</span>
-                )}
-                {isOwner && m.user_id !== me && (
-                  <button
-                    onClick={() => kickMember(m.user_id, m.nickname)}
-                    className="btn-sm btn-danger"
-                  >
-                    내보내기
-                  </button>
-                )}
-              </span>
-            ))}
-          </div>
-
-          {pageMsg && <p className="msg-err mt-2">{pageMsg}</p>}
-
-          <ImportPanel sheetId={id} me={me} onDone={loadMonth} />
-
         </section>
 
         {/* 달력 */}

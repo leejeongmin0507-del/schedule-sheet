@@ -12,17 +12,7 @@ function errText(msg: string) {
   return msg;
 }
 
-export default function InvitePanel({
-  sheetId,
-  invitesOn,
-  isOwner,
-  onToggle,
-}: {
-  sheetId: string;
-  invitesOn: boolean;
-  isOwner: boolean;
-  onToggle: (next: boolean) => void;
-}) {
+export default function InvitePanel({ sheetId }: { sheetId: string }) {
   const pop = useSidePop();
   const [cands, setCands] = useState<Cand[] | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
@@ -60,23 +50,10 @@ export default function InvitePanel({
 
   return (
     <>
-      {invitesOn && (
-        <button className="btn-sm" onClick={(e) => openList(e.currentTarget)}>
-          {pop.open ? "닫기" : "다른 시트에서 초대"}
-        </button>
-      )}
-      {isOwner && (
-        <button
-          className="btn-sm"
-          onClick={() => {
-            if (invitesOn) pop.close();
-            onToggle(!invitesOn);
-          }}
-        >
-          {invitesOn ? "초대 끄기" : "초대 켜기"}
-        </button>
-      )}
-      {invitesOn && pop.open && (
+      <button className="btn-sm" onClick={(e) => openList(e.currentTarget)}>
+        {pop.open ? "닫기" : "다른 시트에서 초대"}
+      </button>
+      {pop.open && (
         <PopBox pos={pop.pos} onClose={pop.close}>
           <div className="flex flex-col gap-2">
             <p className="text-sm font-semibold">다른 시트에서 초대</p>

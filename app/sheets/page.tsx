@@ -38,6 +38,23 @@ type Row = {
   } | null;
 };
 
+function MoveIcon() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3" />
+    </svg>
+  );
+}
+
 export default function SheetsPage() {
   const router = useRouter();
   const [me, setMe] = useState("");
@@ -64,6 +81,7 @@ export default function SheetsPage() {
   const [invites, setInvites] = useState<Invite[]>([]);
   const [inviteNick, setInviteNick] = useState<Record<string, string>>({});
   const [inviteMsg, setInviteMsg] = useState("");
+  const [counts, setCounts] = useState<Record<string, number>>({});
   const [dragId, setDragId] = useState<string | null>(null);
   const [overId, setOverId] = useState<string | null>(null);
 
@@ -73,7 +91,22 @@ export default function SheetsPage() {
       .select("sheet_id, nickname, sheets(name, code, max_members, owner_id, icon, color)")
       .eq("user_id", uid)
       .order("joined_at", { ascending: false });
-    setRows((data as unknown as Row[]) ?? []);
+    const list = (data as unknown as Row[]) ?? [];
+    setRows(list);
+    if (list.length > 0) {
+      const { data: ms } = await supabase
+        .from("members")
+        .select("sheet_id")
+        .in(
+          "sheet_id",
+          list.map((r) => r.sheet_id)
+        );
+      const cm: Record<string, number> = {};
+      (ms ?? []).forEach((m: { sheet_id: string }) => {
+        cm[m.sheet_id] = (cm[m.sheet_id] ?? 0) + 1;
+      });
+      setCounts(cm);
+    }
     const { data: os } = await supabase
       .from("sheet_order")
       .select("sheet_id, pos")
@@ -360,21 +393,18 @@ export default function SheetsPage() {
                       </div>
                       <Link href={`/sheets/${r.sheet_id}`} className="sheet-card-body">
                         <div className="muted text-xs">
-                          내 닉네임 {r.nickname}
-                          <br />
-                          최대 {r.sheets?.max_members}명 · 코드 {r.sheets?.code}
+                          코드 {r.sheets?.code} · ({counts[r.sheet_id] ?? 0}/
+                          {r.sheets?.max_members})
                         </div>
                       </Link>
                       {isOwner && !reorder && (
                         <div className="flex flex-wrap gap-1">
-                          {isOwner && (
-                            <button
-                              className="btn-sm btn-danger"
-                              onClick={() => deleteSheet(r.sheet_id, r.sheets!.name)}
-                            >
-                              삭제
-                            </button>
-                          )}
+                          <button
+                            className="btn-sm btn-danger"
+                            onClick={() => deleteSheet(r.sheet_id, r.sheets!.name)}
+                          >
+                            삭제
+                          </button>
                         </div>
                       )}
                       {reorder && (
@@ -403,18 +433,7 @@ export default function SheetsPage() {
                             title="잡고 끌어서 이동"
                             {...handleProps(r.sheet_id)}
                           >
-                            <svg
-                              width="18"
-                              height="18"
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="2"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            >
-                              <path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3" />
-                            </svg>
+                            <MoveIcon />
                           </button>
                         </>
                       )}
@@ -429,9 +448,10 @@ export default function SheetsPage() {
                   return (
                     <li
                       key={r.sheet_id}
-                      className="flex flex-col gap-2"
+                      className={`${dragId === r.sheet_id ? "dragging" : ""} ${overId === r.sheet_id && dragId !== r.sheet_id ? "drop-over" : ""}`}
+                      {...(reorder ? dropProps(r.sheet_id) : {})}
                     >
-                      <div className="item">
+                      <div className={`item ${reorder ? "reordering" : ""}`}>
                         {isOwner ? (
                           <button
                             type="button"
@@ -448,31 +468,49 @@ export default function SheetsPage() {
                           <div className="text-base font-bold break-keep">
                             {r.sheets?.name}
                           </div>
-                          <div className="muted truncate text-xs">
-                            내 닉네임 {r.nickname} · 최대 {r.sheets?.max_members}명 ·
-                            코드 {r.sheets?.code}
+                          <div className="muted text-xs">
+                            코드 {r.sheets?.code} · ({counts[r.sheet_id] ?? 0}/
+                            {r.sheets?.max_members})
                           </div>
                         </Link>
-                        <div className="flex flex-col gap-1">
-                          {reorder && (
-                            <span className="reorder-btns">
-                              <button className="btn-sm" onClick={() => move(r.sheet_id, -1)}>
+                        {reorder ? (
+                          <>
+                            <div className="reorder-veil" />
+                            <div className="list-ctrl">
+                              <button
+                                type="button"
+                                className="drag-handle"
+                                title="잡고 끌어서 이동"
+                                {...handleProps(r.sheet_id)}
+                              >
+                                <MoveIcon />
+                              </button>
+                              <button
+                                className="big-arrow sm"
+                                onClick={() => move(r.sheet_id, -1)}
+                                disabled={sorted[0]?.sheet_id === r.sheet_id}
+                              >
                                 ▲
                               </button>
-                              <button className="btn-sm" onClick={() => move(r.sheet_id, 1)}>
+                              <button
+                                className="big-arrow sm"
+                                onClick={() => move(r.sheet_id, 1)}
+                                disabled={sorted[sorted.length - 1]?.sheet_id === r.sheet_id}
+                              >
                                 ▼
                               </button>
-                            </span>
-                          )}
-                          {isOwner && (
+                            </div>
+                          </>
+                        ) : (
+                          isOwner && (
                             <button
                               className="btn-sm btn-danger"
                               onClick={() => deleteSheet(r.sheet_id, r.sheets!.name)}
                             >
                               삭제
                             </button>
-                          )}
-                        </div>
+                          )
+                        )}
                       </div>
                     </li>
                   );

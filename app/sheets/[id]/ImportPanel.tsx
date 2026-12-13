@@ -178,10 +178,10 @@ export default function ImportPanel({
   const nothing = rows.length === 0 && (!withNotes || noteRows.length === 0);
 
   return (
-    <div className="mt-4">
+    <>
       <button
         onClick={(e) => pop.toggle(e.currentTarget)}
-        className="rounded border border-gray-400 px-3 py-1 text-sm hover:bg-gray-500/10"
+        className="btn-sm"
       >
         {open ? "닫기" : "다른 시트에서 가져오기"}
       </button>
@@ -259,6 +259,6 @@ export default function ImportPanel({
           )}
         </PopBox>
       )}
-    </div>
+    </>
   );
 }

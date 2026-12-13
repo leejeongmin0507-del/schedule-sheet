@@ -267,7 +267,7 @@ export default function SettingsPage() {
               </button>
             </div>
             <p className="muted mt-1 text-xs">
-              {msg.nick || "시트를 만들거나 들어갈 때 이 닉네임이 먼저 채워져요. 그때 바꿀 수도 있어요."}
+              {msg.nick}
             </p>
           </div>
 
@@ -289,7 +289,9 @@ export default function SettingsPage() {
             </div>
             <p className="muted mt-1 text-xs">
               {msg.invite ||
-                "켜 두면 같은 시트에 있었던 사람이 나를 다른 시트에 초대할 수 있어요. 끄면 초대를 받지 않고, 초대 목록에도 내가 나오지 않아요."}
+                (profile.allow_invites
+                  ? "같은 시트 이용자가 다른 시트에서 나를 초대할 수 있습니다."
+                  : "다른 시트에서 초대를 받지 않고, 초대 목록에 내가 뜨지 않습니다.")}
             </p>
           </div>
 
