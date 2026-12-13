@@ -71,10 +71,10 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="app">
       <header className="nav">
-        <div className="nav-logo">
+        <Link href="/sheets" className="nav-logo">
           <span className="side-logo">S</span>
           <b className="nav-name">Schedule Sheet</b>
-        </div>
+        </Link>
         <nav className="nav-tabs">
           {TABS.map((t) => (
             <Link

@@ -88,13 +88,8 @@ export default function SheetPage() {
   const [dayMsg, setDayMsg] = useState("");
   const savingRef = useRef(false);
 
-  const [mode, setMode] = useState<"one" | "multi" | "range">("one");
+  const [mode, setMode] = useState<"one" | "multi">("one");
   const [multiDays, setMultiDays] = useState<string[]>([]);
-  const [rangeStart, setRangeStart] = useState("");
-  const [rangeEnd, setRangeEnd] = useState("");
-  const [rangeWd, setRangeWd] = useState<boolean[]>([
-    true, true, true, true, true, true, true,
-  ]);
   const [bulkSlots, setBulkSlots] = useState<Slot[]>([]);
   const [bulkMemo, setBulkMemo] = useState("");
   const [bulkMsg, setBulkMsg] = useState("");
@@ -418,55 +413,27 @@ export default function SheetPage() {
     setBulkSlots(nextSlots(bulkSlots, slot));
   }
 
-  function changeMode(m: "one" | "multi" | "range") {
+  function changeMode(m: "one" | "multi") {
     setMode(m);
     setBulkMsg("");
     setSelectedDay(null);
     setMultiDays([]);
-    setRangeStart("");
-    setRangeEnd("");
   }
 
-  const rangeDays = useMemo(() => {
-    if (!rangeStart || !rangeEnd) return [] as string[];
-    const a = new Date(`${rangeStart}T00:00:00`);
-    const b = new Date(`${rangeEnd}T00:00:00`);
-    if (isNaN(a.getTime()) || isNaN(b.getTime()) || a > b) return [];
-    const out: string[] = [];
-    for (let d = new Date(a); d <= b && out.length < 366; d.setDate(d.getDate() + 1)) {
-      if (rangeWd[d.getDay()]) out.push(ymd(d.getFullYear(), d.getMonth(), d.getDate()));
-    }
-    return out;
-  }, [rangeStart, rangeEnd, rangeWd]);
-
-  const bulkDays = mode === "multi" ? [...multiDays].sort() : rangeDays;
+  const bulkDays = [...multiDays].sort();
 
   function onDayClick(day: string) {
     if (mode === "one") return selectDay(day);
     setBulkMsg("");
-    if (mode === "multi") {
-      setMultiDays((cur) =>
-        cur.includes(day) ? cur.filter((x) => x !== day) : [...cur, day]
-      );
-      return;
-    }
-    if (!rangeStart || rangeEnd) {
-      setRangeStart(day);
-      setRangeEnd("");
-    } else if (day < rangeStart) {
-      setRangeEnd(rangeStart);
-      setRangeStart(day);
-    } else {
-      setRangeEnd(day);
-    }
+    setMultiDays((cur) =>
+      cur.includes(day) ? cur.filter((x) => x !== day) : [...cur, day]
+    );
   }
 
   async function applyBulk(remove: boolean) {
     if (savingRef.current) return;
     if (bulkDays.length === 0)
-      return setBulkMsg(
-        mode === "multi" ? "달력에서 날짜를 선택해 주십시오." : "시작일과 종료일을 지정해 주십시오."
-      );
+      return setBulkMsg("달력에서 날짜를 선택해 주십시오.");
     if (!remove && bulkSlots.length === 0)
       return setBulkMsg("불가능한 시간을 선택해 주십시오.");
     if (
@@ -508,8 +475,6 @@ export default function SheetPage() {
           : `${bulkDays.length}일에 저장했습니다.`
       );
       setMultiDays([]);
-      setRangeStart("");
-      setRangeEnd("");
       loadMonth();
     } finally {
       savingRef.current = false;
@@ -767,11 +732,7 @@ export default function SheetPage() {
                     const groups = groupsOf(day);
                     const isSel = mode === "one" && day === selectedDay;
                     const isPicked =
-                      mode === "multi"
-                        ? multiDays.includes(day)
-                        : mode === "range"
-                          ? rangeDays.includes(day) || day === rangeStart
-                          : false;
+                      mode === "multi" && multiDays.includes(day);
 
                     // 마우스를 올리면 보이는 설명 (누가 불가능한지)
                     const tip = [
@@ -871,7 +832,6 @@ export default function SheetPage() {
               [
                 ["one", "하루"],
                 ["multi", "여러 날 선택"],
-                ["range", "기간 입력"],
               ] as const
             ).map(([k, label]) => (
               <button
@@ -885,46 +845,10 @@ export default function SheetPage() {
           </div>
           {mode !== "one" && (
             <div id="day-panel" className="mt-3">
-              {mode === "multi" ? (
-                <p className="muted text-sm">
-                  달력에서 날짜를 여러 개 눌러 선택하십시오. 다시 누르면 선택이
-                  해제됩니다.
-                </p>
-              ) : (
-                <>
-                  <p className="muted text-sm">
-                    달력에서 시작일과 종료일을 차례로 누르거나, 아래에 직접
-                    입력하십시오.
-                  </p>
-                  <div className="mt-2 flex flex-wrap items-center gap-2">
-                    <input
-                      type="date"
-                      value={rangeStart}
-                      onChange={(e) => setRangeStart(e.target.value)}
-                    />
-                    <span className="muted">~</span>
-                    <input
-                      type="date"
-                      value={rangeEnd}
-                      onChange={(e) => setRangeEnd(e.target.value)}
-                    />
-                  </div>
-                  <p className="mt-3 text-sm font-bold">적용할 요일</p>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {WEEK.map((w, i) => (
-                      <button
-                        key={w}
-                        className={rangeWd[i] ? "on" : ""}
-                        onClick={() =>
-                          setRangeWd(rangeWd.map((v, j) => (j === i ? !v : v)))
-                        }
-                      >
-                        {w}
-                      </button>
-                    ))}
-                  </div>
-                </>
-              )}
+              <p className="muted text-sm">
+                달력에서 날짜를 여러 개 눌러 선택하십시오. 다시 누르면 선택이
+                해제됩니다.
+              </p>
               <p className="mt-3 text-sm font-bold">
                 선택한 날짜: {bulkDays.length}일
               </p>
@@ -957,15 +881,8 @@ export default function SheetPage() {
                 <button className="btn-sm btn-danger" onClick={() => applyBulk(true)}>
                   일정 삭제
                 </button>
-                {(multiDays.length > 0 || rangeStart) && (
-                  <button
-                    className="btn-sm"
-                    onClick={() => {
-                      setMultiDays([]);
-                      setRangeStart("");
-                      setRangeEnd("");
-                    }}
-                  >
+                {multiDays.length > 0 && (
+                  <button className="btn-sm" onClick={() => setMultiDays([])}>
                     선택 해제
                   </button>
                 )}
