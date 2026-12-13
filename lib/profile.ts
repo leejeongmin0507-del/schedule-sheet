@@ -1,12 +1,11 @@
 import { supabase } from "@/lib/supabase";
 
-export type Theme = "soft" | "noir" | "navy" | "beige" | "pink" | "dark";
+export type Theme = "navy" | "beige" | "retro" | "pop" | "ember" | "cream" | "dark";
 
-const THEME_KEYS: Theme[] = ["soft", "noir", "navy", "beige", "pink", "dark"];
+const THEME_KEYS: Theme[] = ["navy", "beige", "retro", "pop", "ember", "cream", "dark"];
 
 function fixTheme(t: unknown): Theme {
-  if (t === "mono") return "noir";
-  return THEME_KEYS.includes(t as Theme) ? (t as Theme) : "soft";
+  return THEME_KEYS.includes(t as Theme) ? (t as Theme) : "navy";
 }
 export type Profile = {
   nickname: string | null;
@@ -19,7 +18,7 @@ export type Profile = {
 
 export const DEFAULT_PROFILE: Profile = {
   nickname: null,
-  theme: "soft",
+  theme: "navy",
   palette: 1,
   avatar_url: null,
   list_view: "card",

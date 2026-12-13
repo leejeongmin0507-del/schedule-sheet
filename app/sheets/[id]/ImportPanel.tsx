@@ -183,7 +183,7 @@ export default function ImportPanel({
         onClick={(e) => pop.toggle(e.currentTarget)}
         className="btn-sm"
       >
-        {open ? "닫기" : "다른 시트에서 가져오기"}
+        {open ? "닫기" : "일정 가져오기"}
       </button>
 
       {open && (

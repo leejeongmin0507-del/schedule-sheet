@@ -2,47 +2,6 @@
 
 /* ===== 테마 (화면 바탕 색) ===== */
 :root,
-body[data-theme="soft"] {
-  --page: #d6e6f2;
-  --shell: #26323f;
-  --shell-hover: #364555;
-  --surface: #f2f7fb;
-  --card: #ffffff;
-  --line: #dbe6ef;
-  --ink: #1c2733;
-  --muted: #6f7f8f;
-  --accent: #8db4d6;
-  --accent-soft: #d6e6f2;
-  --accent-ink: #14202b;
-  --btn-bg: #26323f;
-  --btn-hover: #3d4f63;
-  --btn-ink: #ffffff;
-  --danger: #c2263f;
-  --danger-soft: #ffdce1;
-  --gray-fill: rgba(50, 66, 84, 0.16);
-  --fa: 0.26;
-  --ca: 0.85;
-  color-scheme: light;
-}
-body[data-theme="noir"] {
-  --page: #e0e0e0;
-  --shell: #0d0d0d;
-  --shell-hover: #2b2b2b;
-  --surface: #ececec;
-  --card: #fafafa;
-  --line: #d2d2d2;
-  --ink: #0d0d0d;
-  --muted: #6e6e6e;
-  --accent: #2b2b2b;
-  --accent-soft: #dedede;
-  --accent-ink: #ffffff;
-  --btn-bg: #0d0d0d;
-  --btn-hover: #333333;
-  --btn-ink: #ffffff;
-  --danger: #c2263f;
-  --danger-soft: #ffdce1;
-  --gray-fill: rgba(0, 0, 0, 0.16);
-}
 body[data-theme="navy"] {
   --page: #c3cde0;
   --shell: #0f1e3a;
@@ -61,6 +20,11 @@ body[data-theme="navy"] {
   --danger: #c2263f;
   --danger-soft: #ffdce1;
   --gray-fill: rgba(15, 30, 58, 0.16);
+  --fa: 0.26;
+  --ca: 0.85;
+  --r: 8px;
+  --rc: 6px;
+  color-scheme: light;
 }
 body[data-theme="beige"] {
   --page: #e6d5c1;
@@ -81,24 +45,81 @@ body[data-theme="beige"] {
   --danger-soft: #ffdce1;
   --gray-fill: rgba(74, 55, 44, 0.16);
 }
-body[data-theme="pink"] {
-  --page: #ebd3d7;
-  --shell: #4a4549;
-  --shell-hover: #5d575b;
-  --surface: #f6eaec;
-  --card: #fdf8f8;
-  --line: #e8d5d8;
-  --ink: #302b2d;
-  --muted: #85797c;
-  --accent: #d7b1b7;
-  --accent-soft: #f3dde0;
-  --accent-ink: #3a2f32;
-  --btn-bg: #6f6f6f;
-  --btn-hover: #858585;
+body[data-theme="retro"] {
+  --page: #dcc9a9;
+  --shell: #1d1d1b;
+  --shell-hover: #33332f;
+  --surface: #e8dbc0;
+  --card: #f4ecda;
+  --line: #cdb98f;
+  --ink: #1d1d1b;
+  --muted: #7a6d55;
+  --accent: #4e6851;
+  --accent-soft: #d3dac6;
+  --accent-ink: #ffffff;
+  --btn-bg: #b83a2d;
+  --btn-hover: #cf4b3d;
+  --btn-ink: #ffffff;
+  --danger: #8f1f16;
+  --danger-soft: #f0cfc7;
+  --gray-fill: rgba(60, 48, 24, 0.18);
+}
+body[data-theme="pop"] {
+  --page: #f4c9a6;
+  --shell: #1a1a1a;
+  --shell-hover: #32734e;
+  --surface: #fbf3ea;
+  --card: #ffffff;
+  --line: #e4cbb4;
+  --ink: #2a1c13;
+  --muted: #8a6c58;
+  --accent: #ef8d53;
+  --accent-soft: #fbd9bf;
+  --accent-ink: #1a1a1a;
+  --btn-bg: #1a1a1a;
+  --btn-hover: #32734e;
+  --btn-ink: #ffffff;
+  --danger: #d4172b;
+  --danger-soft: #ffd9dd;
+  --gray-fill: rgba(84, 60, 45, 0.18);
+}
+body[data-theme="ember"] {
+  --page: #ebebec;
+  --shell: #333639;
+  --shell-hover: #4a4d51;
+  --surface: #f5f5f5;
+  --card: #ffffff;
+  --line: #dcdcdd;
+  --ink: #2f3033;
+  --muted: #85868a;
+  --accent: #ff5a00;
+  --accent-soft: #ffe0cf;
+  --accent-ink: #ffffff;
+  --btn-bg: #333639;
+  --btn-hover: #ff5a00;
   --btn-ink: #ffffff;
   --danger: #c2263f;
   --danger-soft: #ffdce1;
-  --gray-fill: rgba(60, 40, 46, 0.16);
+  --gray-fill: rgba(51, 54, 57, 0.16);
+}
+body[data-theme="cream"] {
+  --page: #e5e1d8;
+  --shell: #1f1f1f;
+  --shell-hover: #383838;
+  --surface: #efece5;
+  --card: #f8f6f1;
+  --line: #d3cec3;
+  --ink: #1f1f1f;
+  --muted: #7b766b;
+  --accent: #e03a2b;
+  --accent-soft: #f6d4cf;
+  --accent-ink: #ffffff;
+  --btn-bg: #e03a2b;
+  --btn-hover: #c92f21;
+  --btn-ink: #ffffff;
+  --danger: #a8180d;
+  --danger-soft: #f3d0cb;
+  --gray-fill: rgba(40, 36, 28, 0.16);
 }
 body[data-theme="dark"] {
   --page: #2a2c31;
