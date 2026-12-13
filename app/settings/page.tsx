@@ -271,6 +271,28 @@ export default function SettingsPage() {
             </p>
           </div>
 
+          <div className="ctl">
+            <span className="ctl-label">시트 초대</span>
+            <div className="seg seg-wide">
+              <button
+                className={profile.allow_invites ? "active" : ""}
+                onClick={() => patch("invite", { allow_invites: true })}
+              >
+                켜기
+              </button>
+              <button
+                className={!profile.allow_invites ? "active" : ""}
+                onClick={() => patch("invite", { allow_invites: false })}
+              >
+                끄기
+              </button>
+            </div>
+            <p className="muted mt-1 text-xs">
+              {msg.invite ||
+                "켜 두면 같은 시트에 있었던 사람이 나를 다른 시트에 초대할 수 있어요. 끄면 초대를 받지 않고, 초대 목록에도 내가 나오지 않아요."}
+            </p>
+          </div>
+
         </section>
 
         <section className="panel-flat set-look">

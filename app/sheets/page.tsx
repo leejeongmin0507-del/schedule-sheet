@@ -249,25 +249,32 @@ export default function SheetsPage() {
     if (error) setMessage("순서를 저장하지 못했어요. SQL을 실행했는지 확인해 주세요.");
   }
 
-  function dragProps(id: string) {
+  function handleProps(id: string) {
     return {
       draggable: true,
-      onDragStart: (e: React.DragEvent) => {
+      onDragStart: (e: React.DragEvent<HTMLElement>) => {
         setDragId(id);
         e.dataTransfer.effectAllowed = "move";
         e.dataTransfer.setData("text/plain", id);
+        e.dataTransfer.setDragImage(e.currentTarget, 16, 16);
       },
+      onDragEnd: () => {
+        setDragId(null);
+        setOverId(null);
+      },
+    };
+  }
+
+  function dropProps(id: string) {
+    return {
       onDragOver: (e: React.DragEvent) => {
+        if (!dragId) return;
         e.preventDefault();
         if (overId !== id) setOverId(id);
       },
       onDrop: (e: React.DragEvent) => {
         e.preventDefault();
         dropOn(id);
-        setDragId(null);
-        setOverId(null);
-      },
-      onDragEnd: () => {
         setDragId(null);
         setOverId(null);
       },
@@ -329,8 +336,8 @@ export default function SheetsPage() {
                   return (
                     <li
                       key={r.sheet_id}
-                      className={`sheet-card ${dragId === r.sheet_id ? "dragging" : ""} ${overId === r.sheet_id && dragId !== r.sheet_id ? "drop-over" : ""}`}
-                      {...dragProps(r.sheet_id)}
+                      className={`sheet-card ${reorder ? "reordering" : ""} ${dragId === r.sheet_id ? "dragging" : ""} ${overId === r.sheet_id && dragId !== r.sheet_id ? "drop-over" : ""}`}
+                      {...(reorder ? dropProps(r.sheet_id) : {})}
                     >
                       <div className="sheet-head">
                         {isOwner ? (
@@ -345,31 +352,21 @@ export default function SheetsPage() {
                         ) : (
                           <SheetIcon {...prefOf(r)} size={40} />
                         )}
-                        <Link draggable={false} href={`/sheets/${r.sheet_id}`} className="min-w-0 flex-1">
-                          <div className="truncate text-base font-bold">
+                        <Link href={`/sheets/${r.sheet_id}`} className="min-w-0 flex-1">
+                          <div className="text-base font-bold break-keep">
                             {r.sheets?.name}
                           </div>
                         </Link>
                       </div>
-                      <Link draggable={false} href={`/sheets/${r.sheet_id}`} className="sheet-card-body">
+                      <Link href={`/sheets/${r.sheet_id}`} className="sheet-card-body">
                         <div className="muted text-xs">
                           내 닉네임 {r.nickname}
                           <br />
                           최대 {r.sheets?.max_members}명 · 코드 {r.sheets?.code}
                         </div>
                       </Link>
-                      {(reorder || isOwner) && (
+                      {isOwner && !reorder && (
                         <div className="flex flex-wrap gap-1">
-                          {reorder && (
-                            <span className="reorder-btns">
-                              <button className="btn-sm" onClick={() => move(r.sheet_id, -1)}>
-                                ◀
-                              </button>
-                              <button className="btn-sm" onClick={() => move(r.sheet_id, 1)}>
-                                ▶
-                              </button>
-                            </span>
-                          )}
                           {isOwner && (
                             <button
                               className="btn-sm btn-danger"
@@ -379,6 +376,47 @@ export default function SheetsPage() {
                             </button>
                           )}
                         </div>
+                      )}
+                      {reorder && (
+                        <>
+                          <div className="reorder-veil">
+                            <button
+                              className="big-arrow"
+                              onClick={() => move(r.sheet_id, -1)}
+                              disabled={sorted[0]?.sheet_id === r.sheet_id}
+                              title="앞으로"
+                            >
+                              ◀
+                            </button>
+                            <button
+                              className="big-arrow"
+                              onClick={() => move(r.sheet_id, 1)}
+                              disabled={sorted[sorted.length - 1]?.sheet_id === r.sheet_id}
+                              title="뒤로"
+                            >
+                              ▶
+                            </button>
+                          </div>
+                          <button
+                            type="button"
+                            className="drag-handle"
+                            title="잡고 끌어서 이동"
+                            {...handleProps(r.sheet_id)}
+                          >
+                            <svg
+                              width="18"
+                              height="18"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            >
+                              <path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3" />
+                            </svg>
+                          </button>
+                        </>
                       )}
                     </li>
                   );
@@ -391,8 +429,7 @@ export default function SheetsPage() {
                   return (
                     <li
                       key={r.sheet_id}
-                      className={`flex flex-col gap-2 ${dragId === r.sheet_id ? "dragging" : ""} ${overId === r.sheet_id && dragId !== r.sheet_id ? "drop-over" : ""}`}
-                      {...dragProps(r.sheet_id)}
+                      className="flex flex-col gap-2"
                     >
                       <div className="item">
                         {isOwner ? (
@@ -407,8 +444,8 @@ export default function SheetsPage() {
                         ) : (
                           <SheetIcon {...prefOf(r)} size={40} />
                         )}
-                        <Link draggable={false} href={`/sheets/${r.sheet_id}`}>
-                          <div className="truncate text-base font-bold">
+                        <Link href={`/sheets/${r.sheet_id}`}>
+                          <div className="text-base font-bold break-keep">
                             {r.sheets?.name}
                           </div>
                           <div className="muted truncate text-xs">
@@ -522,6 +559,7 @@ export default function SheetsPage() {
           )}
         </section>
 
+        {profile.allow_invites && (
         <section className="panel-flat h-fit">
             <h2 className="card-title">Invitations</h2>
             {inviteMsg && <p className="msg-err mt-2">{inviteMsg}</p>}
@@ -557,6 +595,7 @@ export default function SheetsPage() {
               </ul>
             )}
         </section>
+        )}
         </div>
       </div>
       {editing &&

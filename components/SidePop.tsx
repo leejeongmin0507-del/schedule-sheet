@@ -36,7 +36,7 @@ export function PopBox({
   onClose: () => void;
   children: React.ReactNode;
 }) {
-  if (!pos) return <div className="picker mt-2">{children}</div>;
+  if (!pos) return <div className="picker mt-2 w-full basis-full">{children}</div>;
   return (
     <>
       <div className="pop-back" onClick={onClose} />

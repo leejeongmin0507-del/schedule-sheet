@@ -599,6 +599,12 @@ export default function SheetPage() {
             <button className="btn-sm" onClick={copyInvite}>
               {copied ? "복사됨!" : "초대 링크 복사"}
             </button>
+            <InvitePanel
+              sheetId={id}
+              invitesOn={sheet.invites_on !== false}
+              isOwner={isOwner}
+              onToggle={toggleInvites}
+            />
           </div>
 
           <div className="mt-3 flex flex-wrap gap-2">
@@ -620,13 +626,6 @@ export default function SheetPage() {
               </span>
             ))}
           </div>
-          {isOwner && (
-            <InvitePanel
-              sheetId={id}
-              invitesOn={sheet.invites_on !== false}
-              onToggle={toggleInvites}
-            />
-          )}
 
           {pageMsg && <p className="msg-err mt-2">{pageMsg}</p>}
 

@@ -8,17 +8,19 @@ type Cand = { user_id: string; nickname: string; shared_sheet: string };
 
 function errText(msg: string) {
   if (msg.includes("invites_off")) return "이 시트는 초대가 꺼져 있어요.";
-  if (msg.includes("owner_only")) return "방장만 초대할 수 있어요.";
+  if (msg.includes("not_member")) return "이 시트의 참여자만 초대할 수 있어요.";
   return msg;
 }
 
 export default function InvitePanel({
   sheetId,
   invitesOn,
+  isOwner,
   onToggle,
 }: {
   sheetId: string;
   invitesOn: boolean;
+  isOwner: boolean;
   onToggle: (next: boolean) => void;
 }) {
   const pop = useSidePop();
@@ -57,13 +59,13 @@ export default function InvitePanel({
   }
 
   return (
-    <div className="mt-3">
-      <div className="flex flex-wrap gap-2">
-        {invitesOn && (
-          <button className="btn-sm" onClick={(e) => openList(e.currentTarget)}>
-            {pop.open ? "닫기" : "다른 시트에서 초대"}
-          </button>
-        )}
+    <>
+      {invitesOn && (
+        <button className="btn-sm" onClick={(e) => openList(e.currentTarget)}>
+          {pop.open ? "닫기" : "다른 시트에서 초대"}
+        </button>
+      )}
+      {isOwner && (
         <button
           className="btn-sm"
           onClick={() => {
@@ -73,7 +75,7 @@ export default function InvitePanel({
         >
           {invitesOn ? "초대 끄기" : "초대 켜기"}
         </button>
-      </div>
+      )}
       {invitesOn && pop.open && (
         <PopBox pos={pop.pos} onClose={pop.close}>
           <div className="flex flex-col gap-2">
@@ -118,6 +120,6 @@ export default function InvitePanel({
           </div>
         </PopBox>
       )}
-    </div>
+    </>
   );
 }
