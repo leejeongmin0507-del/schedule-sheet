@@ -9,7 +9,16 @@ import ImportPanel from "./ImportPanel";
 import InvitePanel from "@/components/InvitePanel";
 import { createPortal } from "react-dom";
 import { usePrefs } from "@/lib/profile";
-import { LANES, PICT_IMG, cudColor, cudNodes, pictRows, type Lane as PLane } from "@/components/pict";
+import {
+  LANES,
+  PICT_IMG,
+  cudColor,
+  cudNodes,
+  fullRunNodes,
+  fullRuns,
+  pictRows,
+  type Lane as PLane,
+} from "@/components/pict";
 
 type Slot = "dawn" | "day" | "night" | "allday";
 type Lane = PLane;
@@ -94,6 +103,7 @@ export default function SheetPage() {
   const [draft, setDraft] = useState<Record<string, Lane[]>>({});
   const [draftMemo, setDraftMemo] = useState<Record<string, string>>({});
   const [navSlot, setNavSlot] = useState<HTMLElement | null>(null);
+  const [memoMode, setMemoMode] = useState<"keep" | "append" | "replace">("keep");
   const [bulkMemo, setBulkMemo] = useState("");
   const [bulkMsg, setBulkMsg] = useState("");
   useEffect(() => {
@@ -413,6 +423,18 @@ export default function SheetPage() {
     return out;
   }
 
+  function fullMarks(week: (number | null)[]) {
+    const perCol = week.map((d) => {
+      if (d === null) return [] as string[];
+      const info = dayInfo(ymd(year, month, d));
+      return info.users.filter((u) => info.perUser[u].full);
+    });
+    return fullRunNodes(
+      fullRuns(perCol, (u) => colorOf[u] ?? 1),
+      "fr"
+    );
+  }
+
   function pictMarks(week: (number | null)[]) {
     const out: React.ReactNode[] = [];
     week.forEach((d, c) => {
@@ -583,8 +605,15 @@ export default function SheetPage() {
         const lanes = remove ? [] : LANES.filter((l) => (draft[day] ?? []).includes(l));
         finals[day] = lanes;
         if (lanes.length === 0) return;
-        const memo =
-          (bulkDays.length === 1 ? typed : typed || (draftMemo[day] ?? "").trim()) || null;
+        const ex = (draftMemo[day] ?? "").trim();
+        let text = typed;
+        if (bulkDays.length > 1) {
+          if (!typed) text = ex;
+          else if (memoMode === "keep") text = ex || typed;
+          else if (memoMode === "append")
+            text = ex ? (ex.split(", ").includes(typed) ? ex : `${ex}, ${typed}`) : typed;
+        }
+        const memo = text || null;
         const slots: Slot[] = lanes.length === 3 ? ["allday"] : lanes;
         slots.forEach((slot) => rows.push({ sheet_id: id, user_id: me, day, slot, memo }));
       });
@@ -868,10 +897,11 @@ export default function SheetPage() {
 
                 <div className="week-bars">
                   {cud && cudMarks(week)}
+                  {!cud && fullMarks(week)}
                   {!cud && pict && pictMarks(week)}
                   {!cud &&
                     weekBars(week)
-                      .filter((b) => !pict || b.kind !== "slot")
+                      .filter((b) => b.kind !== "full" && (!pict || b.kind !== "slot"))
                       .map((b) => {
                     const colStyle = {
                       gridColumn: `${b.col + 1} / span ${b.span}`,
@@ -1045,6 +1075,29 @@ export default function SheetPage() {
                   선택 해제
                 </button>
               </div>
+              {bulkDays.length > 1 &&
+                bulkMemo.trim() &&
+                bulkDays.some((d) => (draftMemo[d] ?? "").trim()) && (
+                  <div className="memo-mode">
+                    {(
+                      [
+                        ["keep", "기존 메모 유지 (메모 없는 날에만 입력)"],
+                        ["append", "기존 메모에 추가 (쉼표로 구분)"],
+                        ["replace", "기존 메모 덮어쓰기"],
+                      ] as const
+                    ).map(([k, label]) => (
+                      <label key={k}>
+                        <input
+                          type="radio"
+                          name="memo-mode"
+                          checked={memoMode === k}
+                          onChange={() => setMemoMode(k)}
+                        />
+                        {label}
+                      </label>
+                    ))}
+                  </div>
+                )}
               {bulkMsg && <p className="muted mt-2 text-sm">{bulkMsg}</p>}
             </div>
           )}

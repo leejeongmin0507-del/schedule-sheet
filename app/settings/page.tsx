@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import Shell, { Avatar } from "@/components/Shell";
 import { SheetIcon, ViewIcon } from "@/components/sheetIcons";
-import { LANES, cudNodes, pictRows, type Lane } from "@/components/pict";
+import { LANES, cudNodes, fullRunNodes, fullRuns, pictRows, type Lane } from "@/components/pict";
 import {
   DEFAULT_PROFILE,
   clearProfileCache,
@@ -36,115 +36,150 @@ const THEME_SW: Record<Theme, string[]> = {
   dark: ["#2a2c31", "#3e4147", "#4f8cff"],
 };
 
-type Sample = { day: number; full?: number; users?: { u: number; lanes: Lane[] }[] };
-const SAMPLE: Sample[][] = [
+type PDay = { day: number; full?: number[]; part?: { u: number; lanes: Lane[] }[] };
+const PREVIEW: PDay[][] = [
   [
-    { day: 1, full: 1 },
-    { day: 2, users: [{ u: 2, lanes: ["day"] }] },
-    { day: 3, users: [{ u: 3, lanes: ["dawn", "day"] }, { u: 4, lanes: ["dawn", "night"] }] },
-    { day: 4, users: [{ u: 1, lanes: ["night"] }] },
-    { day: 5, full: 2 },
-    { day: 6, users: [{ u: 1, lanes: ["day"] }, { u: 2, lanes: ["day"] }, { u: 3, lanes: ["day"] }] },
-    { day: 7, users: [] },
+    { day: 1, full: [1] },
+    { day: 2, full: [1] },
+    { day: 3, full: [1, 2] },
+    { day: 4, full: [2] },
+    {
+      day: 5,
+      part: [
+        { u: 3, lanes: ["dawn", "day"] },
+        { u: 4, lanes: ["dawn", "night"] },
+      ],
+    },
+    {
+      day: 6,
+      part: [
+        { u: 1, lanes: ["day"] },
+        { u: 2, lanes: ["day"] },
+        { u: 3, lanes: ["day"] },
+      ],
+    },
+    { day: 7 },
+  ],
+  [
+    { day: 8, part: [{ u: 1, lanes: ["day"] }] },
+    { day: 9, full: [3] },
+    { day: 10, full: [3, 4] },
+    { day: 11, full: [4] },
+    { day: 12, part: [{ u: 2, lanes: ["night"] }] },
+    { day: 13, part: [{ u: 1, lanes: ["dawn", "day"] }] },
+    { day: 14 },
   ],
 ];
 
 function ThemePreview({ prefs }: { prefs: Prefs }) {
+  const [narrow, setNarrow] = useState(false);
   const cud = prefs.cud;
   const pict = prefs.marks === "pict";
-  const cols = Array.from({ length: 7 }, (_, i) => i);
-  const week = SAMPLE[0];
-  const bars: React.ReactNode[] = [];
-  week.forEach((d, c) => {
-    const users = d.users ?? [];
-    const n = d.full ? 1 : users.length;
-    if (cud) {
-      const lanes = LANES.filter((l) => users.some((x) => x.lanes.includes(l)));
-      bars.push(...cudNodes(c, lanes, users.length, !!d.full, `c${c}`));
-      return;
-    }
-    if (d.full) {
-      bars.push(
-        <div
-          key={`f${c}`}
-          className="bar-full"
-          style={{
-            gridColumn: `${c + 1} / span 1`,
-            backgroundColor: `rgb(var(--p${d.full}) / var(--fa))`,
-          }}
-        />
-      );
-      return;
-    }
-    if (n === 0) return;
-    if (pict) {
-      bars.push(
-        ...pictRows(
-          c,
-          users.map((x) => ({ id: String(x.u), lanes: x.lanes, color: `rgb(var(--p${x.u}))` })),
-          "var(--multi)",
-          `p${c}`
-        )
-      );
-      return;
-    }
-    LANES.forEach((lane, li) => {
-      const here = users.filter((x) => x.lanes.includes(lane));
-      if (here.length === 0) return;
-      const cs = here.map((x) => `rgb(var(--p${x.u}) / var(--ca))`);
-      bars.push(
-        <div
-          key={`b${c}${lane}`}
-          className="bar-chip"
-          style={{
-            gridColumn: `${c + 1} / span 1`,
-            gridRow: li + 2,
-            background:
-              cs.length === 1
-                ? cs[0]
-                : `repeating-linear-gradient(135deg, ${cs
-                    .map((x, i) => `${x} ${i * 10}px ${(i + 1) * 10}px`)
-                    .join(", ")})`,
-            marginLeft: 5,
-            marginRight: 5,
-            borderRadius: 999,
-          }}
-        />
-      );
-    });
-  });
   return (
     <div className="preview">
-      <p className="prev-cap">미리보기</p>
-      <div className="cal mini">
-        <div className="week">
-          <div className="week-cells">
-            {cols.map((c) => (
-              <div
-                key={c}
-                className={`cal-cell ${c === 6 ? "selected" : ""} ${
-                  cud && week[c].full ? "cud-fill" : ""
-                }`}
-                style={
-                  cud && week[c].full
-                    ? { backgroundColor: c === 0 ? "rgb(53 161 107)" : "rgb(0 65 255)" }
-                    : undefined
-                }
-              >
-                <span className="day-num">{week[c].day}</span>
-              </div>
-            ))}
-          </div>
-          <div className="week-bars">{bars}</div>
+      <div className="set-prev-wrap">
+        <p className="prev-cap">미리보기</p>
+        <div className="seg">
+          <button className={!narrow ? "active" : ""} onClick={() => setNarrow(false)}>
+            넓은 화면
+          </button>
+          <button className={narrow ? "active" : ""} onClick={() => setNarrow(true)}>
+            좁은 화면
+          </button>
         </div>
       </div>
-      <p className="muted mt-2 text-xs">
-        {cud
-          ? "초록 칸은 1명, 파랑 칸은 2명 이상이 하루종일 불가능한 날이며, 원 안의 X는 일부 시간만 불가능한 날입니다."
-          : pict
-            ? "1일·5일은 하루종일 불가, 3일은 두 사람의 새벽/낮/밤 불가, 6일은 3명이 겹친 낮 불가입니다."
-            : "1일·5일은 하루종일 불가, 3일은 두 사람의 새벽/낮/밤 불가, 6일은 3명이 겹친 낮 불가입니다."}
-      </p>
+      <div className={`cal mini ${narrow ? "prev-narrow" : "prev-wide"}`}>
+        {PREVIEW.map((week, wi) => {
+          const bars: React.ReactNode[] = [];
+          if (!cud)
+            bars.push(
+              ...fullRunNodes(
+                fullRuns(
+                  week.map((d) => (d.full ?? []).map(String)),
+                  (u) => Number(u)
+                ),
+                `fr${wi}`
+              )
+            );
+          week.forEach((d, c) => {
+            const part = d.part ?? [];
+            if (cud) {
+              const lanes = LANES.filter((l) => part.some((x) => x.lanes.includes(l)));
+              const n = new Set([...(d.full ?? []), ...part.map((x) => x.u)]).size;
+              bars.push(...cudNodes(c, lanes, n, !!d.full?.length || lanes.length === 3, `c${wi}${c}`));
+              return;
+            }
+            if (part.length === 0) return;
+            if (pict) {
+              bars.push(
+                ...pictRows(
+                  c,
+                  part.map((x) => ({
+                    id: String(x.u),
+                    lanes: x.lanes,
+                    color: `rgb(var(--p${x.u}))`,
+                  })),
+                  "var(--multi)",
+                  `p${wi}${c}`
+                )
+              );
+              return;
+            }
+            LANES.forEach((lane, li) => {
+              const here = part.filter((x) => x.lanes.includes(lane));
+              if (here.length === 0) return;
+              const cs = here.map((x) => `rgb(var(--p${x.u}) / var(--ca))`);
+              bars.push(
+                <div
+                  key={`b${wi}${c}${lane}`}
+                  className="bar-chip"
+                  style={{
+                    gridColumn: `${c + 1} / span 1`,
+                    gridRow: li + 2,
+                    background:
+                      cs.length === 1
+                        ? cs[0]
+                        : `repeating-linear-gradient(135deg, ${cs
+                            .map((x, i) => `${x} ${i * 8}px ${(i + 1) * 8}px`)
+                            .join(", ")})`,
+                    marginLeft: 5,
+                    marginRight: 5,
+                    borderRadius: 999,
+                  }}
+                />
+              );
+            });
+          });
+          return (
+            <div key={wi} className="week" style={{ marginBottom: 4 }}>
+              <div className="week-cells">
+                {week.map((d, c) => {
+                  const users = new Set([...(d.full ?? []), ...(d.part ?? []).map((x) => x.u)]);
+                  const fill =
+                    cud &&
+                    (!!d.full?.length || LANES.every((l) => (d.part ?? []).some((x) => x.lanes.includes(l))));
+                  return (
+                    <div
+                      key={c}
+                      className={`cal-cell ${d.day === 13 ? "picked" : ""} ${fill ? "cud-fill" : ""}`}
+                      style={fill ? { backgroundColor: users.size >= 2 ? "rgb(0 65 255)" : "rgb(53 161 107)" } : undefined}
+                    >
+                      <span className="day-num">{d.day}</span>
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="week-bars">{bars}</div>
+            </div>
+          );
+        })}
+      </div>
+      <ul className="muted mt-2 list-disc pl-5 text-xs">
+        <li>1~4일: 같은 사람의 연속된 종일 불가는 이음새 없이 이어지고, 3일처럼 겹치면 위아래로 나뉩니다.</li>
+        <li>5일: 두 사람이 새벽·낮·밤을 나눠 불가능한 날입니다.</li>
+        <li>6일: 같은 시간대에 3명이 겹친 날입니다.</li>
+        <li>9~11일: 종일 불가가 이어지다가 겹치는 구간입니다. 13일은 선택된 날입니다.</li>
+      </ul>
     </div>
   );
 }
