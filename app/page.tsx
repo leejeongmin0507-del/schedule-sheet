@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import Logo from "@/components/Logo";
 
 // 아이디를 가짜 이메일로 바꿔서 로그인에 사용해요 (실제 메일은 오지 않아요)
 const DOMAIN = "@sheet.example.com";
@@ -103,7 +104,9 @@ export default function Home() {
   return (
     <main className="grid min-h-screen place-items-center p-4">
       <div className="card w-full max-w-sm" style={{ padding: 26 }}>
-        <div className="avatar mb-3">S</div>
+        <div className="avatar mb-3">
+          <Logo size={24} />
+        </div>
         <h1 className="text-2xl font-bold">일정 조율 시트</h1>
         <p className="muted mb-5 mt-1" style={{ minHeight: "1.5em" }}>
           {tagline}

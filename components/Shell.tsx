@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import Logo from "@/components/Logo";
 import {
   applyProfile,
   loadProfile,
@@ -72,7 +73,9 @@ export default function Shell({ children }: { children: React.ReactNode }) {
     <div className="app">
       <header className="nav">
         <Link href="/sheets" className="nav-logo">
-          <span className="side-logo">S</span>
+          <span className="side-logo">
+            <Logo size={20} />
+          </span>
           <b className="nav-name">Schedule Sheet</b>
         </Link>
         <nav className="nav-tabs">
