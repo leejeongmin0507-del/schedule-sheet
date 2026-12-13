@@ -73,7 +73,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
       <header className="nav">
         <div className="nav-logo">
           <span className="side-logo">S</span>
-          <b className="nav-name">Session Sheet</b>
+          <b className="nav-name">Schedule Sheet</b>
         </div>
         <nav className="nav-tabs">
           {TABS.map((t) => (
