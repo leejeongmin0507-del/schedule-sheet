@@ -88,6 +88,17 @@ export default function SheetPage() {
   const [dayMsg, setDayMsg] = useState("");
   const savingRef = useRef(false);
 
+  const [mode, setMode] = useState<"one" | "multi" | "range">("one");
+  const [multiDays, setMultiDays] = useState<string[]>([]);
+  const [rangeStart, setRangeStart] = useState("");
+  const [rangeEnd, setRangeEnd] = useState("");
+  const [rangeWd, setRangeWd] = useState<boolean[]>([
+    true, true, true, true, true, true, true,
+  ]);
+  const [bulkSlots, setBulkSlots] = useState<Slot[]>([]);
+  const [bulkMemo, setBulkMemo] = useState("");
+  const [bulkMsg, setBulkMsg] = useState("");
+
   const [personalNote, setPersonalNote] = useState("");
   const [personalMsg, setPersonalMsg] = useState("");
   const [otherNotes, setOtherNotes] = useState<Note[]>([]);
@@ -391,15 +402,118 @@ export default function SheetPage() {
     }, 60);
   }
 
+  function nextSlots(cur: Slot[], slot: Slot): Slot[] {
+    if (slot === "allday") return cur.includes("allday") ? [] : ["allday"];
+    const without = cur.filter((x) => x !== "allday");
+    return without.includes(slot)
+      ? without.filter((x) => x !== slot)
+      : [...without, slot];
+  }
+
   function toggleSlot(slot: Slot) {
-    if (slot === "allday") {
-      setMySlots(mySlots.includes("allday") ? [] : ["allday"]);
+    setMySlots(nextSlots(mySlots, slot));
+  }
+
+  function toggleBulkSlot(slot: Slot) {
+    setBulkSlots(nextSlots(bulkSlots, slot));
+  }
+
+  function changeMode(m: "one" | "multi" | "range") {
+    setMode(m);
+    setBulkMsg("");
+    setSelectedDay(null);
+    setMultiDays([]);
+    setRangeStart("");
+    setRangeEnd("");
+  }
+
+  const rangeDays = useMemo(() => {
+    if (!rangeStart || !rangeEnd) return [] as string[];
+    const a = new Date(`${rangeStart}T00:00:00`);
+    const b = new Date(`${rangeEnd}T00:00:00`);
+    if (isNaN(a.getTime()) || isNaN(b.getTime()) || a > b) return [];
+    const out: string[] = [];
+    for (let d = new Date(a); d <= b && out.length < 366; d.setDate(d.getDate() + 1)) {
+      if (rangeWd[d.getDay()]) out.push(ymd(d.getFullYear(), d.getMonth(), d.getDate()));
+    }
+    return out;
+  }, [rangeStart, rangeEnd, rangeWd]);
+
+  const bulkDays = mode === "multi" ? [...multiDays].sort() : rangeDays;
+
+  function onDayClick(day: string) {
+    if (mode === "one") return selectDay(day);
+    setBulkMsg("");
+    if (mode === "multi") {
+      setMultiDays((cur) =>
+        cur.includes(day) ? cur.filter((x) => x !== day) : [...cur, day]
+      );
       return;
     }
-    const without = mySlots.filter((s) => s !== "allday");
-    setMySlots(
-      without.includes(slot) ? without.filter((s) => s !== slot) : [...without, slot]
-    );
+    if (!rangeStart || rangeEnd) {
+      setRangeStart(day);
+      setRangeEnd("");
+    } else if (day < rangeStart) {
+      setRangeEnd(rangeStart);
+      setRangeStart(day);
+    } else {
+      setRangeEnd(day);
+    }
+  }
+
+  async function applyBulk(remove: boolean) {
+    if (savingRef.current) return;
+    if (bulkDays.length === 0)
+      return setBulkMsg(
+        mode === "multi" ? "달력에서 날짜를 선택해 주십시오." : "시작일과 종료일을 지정해 주십시오."
+      );
+    if (!remove && bulkSlots.length === 0)
+      return setBulkMsg("불가능한 시간을 선택해 주십시오.");
+    if (
+      remove &&
+      !window.confirm(`선택한 ${bulkDays.length}일에 입력한 내 일정을 모두 삭제하시겠습니까?`)
+    )
+      return;
+    savingRef.current = true;
+    setBulkMsg("");
+    try {
+      for (let i = 0; i < bulkDays.length; i += 100) {
+        const del = await supabase
+          .from("unavailable")
+          .delete()
+          .eq("sheet_id", id)
+          .eq("user_id", me)
+          .in("day", bulkDays.slice(i, i + 100));
+        if (del.error) return setBulkMsg(del.error.message);
+      }
+      if (!remove) {
+        const slots = Array.from(new Set(bulkSlots));
+        const rows = bulkDays.flatMap((day) =>
+          slots.map((slot) => ({
+            sheet_id: id,
+            user_id: me,
+            day,
+            slot,
+            memo: bulkMemo.trim() || null,
+          }))
+        );
+        for (let i = 0; i < rows.length; i += 200) {
+          const ins = await supabase.from("unavailable").insert(rows.slice(i, i + 200));
+          if (ins.error) return setBulkMsg(ins.error.message);
+        }
+      }
+      setBulkMsg(
+        remove
+          ? `${bulkDays.length}일의 일정을 삭제했습니다.`
+          : `${bulkDays.length}일에 저장했습니다.`
+      );
+      setMultiDays([]);
+      setRangeStart("");
+      setRangeEnd("");
+      loadMonth();
+    } finally {
+      savingRef.current = false;
+    }
   }
 
   async function saveDay() {
@@ -651,7 +765,13 @@ export default function SheetPage() {
                     const day = ymd(year, month, d);
                     const info = dayInfo(day);
                     const groups = groupsOf(day);
-                    const isSel = day === selectedDay;
+                    const isSel = mode === "one" && day === selectedDay;
+                    const isPicked =
+                      mode === "multi"
+                        ? multiDays.includes(day)
+                        : mode === "range"
+                          ? rangeDays.includes(day) || day === rangeStart
+                          : false;
 
                     // 마우스를 올리면 보이는 설명 (누가 불가능한지)
                     const tip = [
@@ -666,9 +786,9 @@ export default function SheetPage() {
                     return (
                       <button
                         key={day}
-                        onClick={() => selectDay(day)}
+                        onClick={() => onDayClick(day)}
                         title={tip || undefined}
-                        className={`cal-cell ${isSel ? "selected" : ""}`}
+                        className={`cal-cell ${isSel ? "selected" : ""} ${isPicked ? "picked" : ""}`}
                       >
                         <span className="day-num">{d}</span>
                       </button>
@@ -740,18 +860,125 @@ export default function SheetPage() {
         <section className="card area-day">
           <div className="flex items-center justify-between gap-2">
             <h2 className="card-title">내 일정</h2>
-            {selectedDay && (
+            {mode === "one" && selectedDay && (
               <button className="btn-sm btn-danger" onClick={deleteDay}>
                 일정 삭제
               </button>
             )}
           </div>
-          {!selectedDay && (
+          <div className="mode-tabs mt-2">
+            {(
+              [
+                ["one", "하루"],
+                ["multi", "여러 날 선택"],
+                ["range", "기간 입력"],
+              ] as const
+            ).map(([k, label]) => (
+              <button
+                key={k}
+                className={mode === k ? "on" : ""}
+                onClick={() => changeMode(k)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {mode !== "one" && (
+            <div id="day-panel" className="mt-3">
+              {mode === "multi" ? (
+                <p className="muted text-sm">
+                  달력에서 날짜를 여러 개 눌러 선택하십시오. 다시 누르면 선택이
+                  해제됩니다.
+                </p>
+              ) : (
+                <>
+                  <p className="muted text-sm">
+                    달력에서 시작일과 종료일을 차례로 누르거나, 아래에 직접
+                    입력하십시오.
+                  </p>
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <input
+                      type="date"
+                      value={rangeStart}
+                      onChange={(e) => setRangeStart(e.target.value)}
+                    />
+                    <span className="muted">~</span>
+                    <input
+                      type="date"
+                      value={rangeEnd}
+                      onChange={(e) => setRangeEnd(e.target.value)}
+                    />
+                  </div>
+                  <p className="mt-3 text-sm font-bold">적용할 요일</p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {WEEK.map((w, i) => (
+                      <button
+                        key={w}
+                        className={rangeWd[i] ? "on" : ""}
+                        onClick={() =>
+                          setRangeWd(rangeWd.map((v, j) => (j === i ? !v : v)))
+                        }
+                      >
+                        {w}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+              <p className="mt-3 text-sm font-bold">
+                선택한 날짜: {bulkDays.length}일
+              </p>
+              <p className="mt-3 text-sm font-bold">내가 불가능한 시간</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {SLOTS.map((sl) => (
+                  <button
+                    key={sl.key}
+                    onClick={() => toggleBulkSlot(sl.key)}
+                    className={bulkSlots.includes(sl.key) ? "on" : ""}
+                  >
+                    {sl.label}
+                  </button>
+                ))}
+              </div>
+              <input
+                className="mt-3 w-full"
+                placeholder="불가 사유 메모 (선택 사항)"
+                value={bulkMemo}
+                onChange={(e) => setBulkMemo(e.target.value)}
+                maxLength={100}
+              />
+              <p className="muted mt-2 text-xs">
+                선택한 날짜에 이미 입력한 내 일정은 새로 고른 내용으로 바뀝니다.
+              </p>
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <button onClick={() => applyBulk(false)} className="btn-primary">
+                  선택한 날짜에 저장
+                </button>
+                <button className="btn-sm btn-danger" onClick={() => applyBulk(true)}>
+                  일정 삭제
+                </button>
+                {(multiDays.length > 0 || rangeStart) && (
+                  <button
+                    className="btn-sm"
+                    onClick={() => {
+                      setMultiDays([]);
+                      setRangeStart("");
+                      setRangeEnd("");
+                    }}
+                  >
+                    선택 해제
+                  </button>
+                )}
+              </div>
+              {bulkMsg && <p className="muted mt-2 text-sm">{bulkMsg}</p>}
+            </div>
+          )}
+          {mode === "one" && !selectedDay && (
             <p className="muted mt-1 text-sm">
               달력에서 날짜를 누르면 여기서 불가능한 시간을 입력할 수 있습니다.
             </p>
           )}
-          {selectedDay && (
+          {mode === "one" && selectedDay && (
             <div id="day-panel">
               <h3 className="font-bold">{selectedDay}</h3>
 

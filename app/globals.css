@@ -595,6 +595,7 @@ button.on:hover:not(:disabled) {
 input:not([type]),
 input[type="text"],
 input[type="password"],
+input[type="date"],
 select,
 textarea {
   font: inherit;
@@ -669,6 +670,7 @@ input[type="checkbox"] {
   row-gap: var(--lane-gap);
 }
 .cal-cell {
+  position: relative;
   display: flex;
   align-items: flex-start;
   justify-content: flex-start;
@@ -691,6 +693,31 @@ input[type="checkbox"] {
 .cal-cell.selected:hover:not(:disabled) {
   border: 2px solid var(--ink);
   padding: 5px;
+}
+.cal-cell.picked,
+.cal-cell.picked:hover:not(:disabled) {
+  border: 2px dashed var(--ink);
+  padding: 5px;
+}
+.cal-cell.picked::after {
+  content: "✓";
+  position: absolute;
+  top: 3px;
+  right: 6px;
+  z-index: 2;
+  font-size: 12px;
+  font-weight: 800;
+}
+.mode-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.mode-tabs button {
+  padding: 5px 11px;
+  font-size: 13px;
+  font-weight: 700;
+  border-radius: 999px;
 }
 .day-num {
   position: relative;
@@ -1196,4 +1223,129 @@ input[type="checkbox"] {
 .drag-handle {
   width: 30px;
   height: 30px;
+}
+
+/* ===== Personal 탭 ===== */
+.personal-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+@media (min-width: 1000px) {
+  .personal-grid {
+    grid-template-columns: minmax(0, 1fr) 340px;
+  }
+}
+.p-side {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.pcal-head,
+.pcal {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.pcal-head {
+  margin-bottom: 4px;
+}
+.pcell {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  min-height: 104px;
+  padding: 6px;
+  overflow: hidden;
+  text-align: left;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--rc);
+}
+.pcell:hover:not(:disabled) {
+  background: var(--accent-soft);
+}
+.pcell.selected,
+.pcell.selected:hover:not(:disabled) {
+  border: 2px solid var(--ink);
+  padding: 5px;
+}
+.pchip {
+  display: block;
+  padding: 1px 5px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-radius: 4px;
+}
+.pmore {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.p-checks {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.p-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.p-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  flex: none;
+}
+.p-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+.p-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.p-list li.p-ev {
+  flex-direction: column;
+  align-items: stretch;
+}
+.p-ev-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.p-ev-row .grow {
+  flex: 1;
+}
+.p-export {
+  padding: 10px;
+  margin-top: 6px;
+  background: var(--surface);
+  border-radius: var(--rc);
+}
+@media (max-width: 640px) {
+  .pcell {
+    min-height: 72px;
+    padding: 3px;
+  }
+  .pchip {
+    font-size: 10px;
+    padding: 0 3px;
+  }
 }
