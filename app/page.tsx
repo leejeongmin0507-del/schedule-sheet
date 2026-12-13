@@ -16,7 +16,30 @@ function nextPath() {
   return n && /^\/join\/[A-Za-z0-9_-]+$/.test(n) ? n : null;
 }
 
+const TAGLINES = [
+  "Time to Meet",
+  "Meet & Match",
+  "Date Mate",
+  "Pick a Tick",
+  "Sync or Swim",
+  "Shall We Sync?",
+  "The Meeting Point",
+  "몇 시가 좋으신지",
+  "약속 잡자고",
+  "우리 언제 봐?",
+  "(｡•̀ᴗ-)✧",
+  "꒰ᐢ. .ᐢ꒱₊˚⊹",
+  "( •̀ ω •́ )✧ 일정 조율 중!",
+  "(๑•̀ㅂ•́)و✧ 체크 체크!",
+  "( ´ ▽ ` )ﾉ 언제든 좋아요",
+  "૮₍ ˃ ⤙ ˂ ₎ა 기다리는 중...",
+  "ദ്ദി(˵ •̀ ᴗ - ˵ ) ✧",
+  "바쁜 와중에 시간 내주셔서 감사합니다!",
+];
+
 export default function Home() {
+  const [tagline, setTagline] = useState("");
+
   const router = useRouter();
   const [invited, setInvited] = useState(false);
   const go = () => router.replace(nextPath() ?? "/sheets");
@@ -25,6 +48,10 @@ export default function Home() {
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    setTagline(TAGLINES[Math.floor(Math.random() * TAGLINES.length)]);
+  }, []);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -78,7 +105,9 @@ export default function Home() {
       <div className="card w-full max-w-sm" style={{ padding: 26 }}>
         <div className="avatar mb-3">S</div>
         <h1 className="text-2xl font-bold">일정 조율 시트</h1>
-        <p className="muted mb-5 mt-1">안 되는 날만 찍으면, 되는 날이 보입니다</p>
+        <p className="muted mb-5 mt-1" style={{ minHeight: "1.5em" }}>
+          {tagline}
+        </p>
 
         {invited && (
           <p className="pill mb-3">
