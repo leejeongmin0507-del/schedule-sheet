@@ -8,6 +8,7 @@ import Shell from "@/components/Shell";
 import {
   IconPicker,
   SheetIcon,
+  ViewIcon,
   prefFrom,
   type SheetPref,
 } from "@/components/sheetIcons";
@@ -364,14 +365,14 @@ export default function SheetsPage() {
                 onClick={() => setView("card")}
                 title="카드형"
               >
-                ▦
+                <ViewIcon kind="card" />
               </button>
               <button
                 className={view === "list" ? "active" : ""}
                 onClick={() => setView("list")}
                 title="목록형"
               >
-                ☰
+                <ViewIcon kind="list" />
               </button>
             </div>
             </div>

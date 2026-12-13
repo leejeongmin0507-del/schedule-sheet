@@ -112,7 +112,9 @@ export default function Home() {
         <div className={`slate-top ${mode === "signup" ? "open" : ""}`}>
           <span className="slate-ring" style={{ left: "22%" }} />
           <span className="slate-ring" style={{ left: "63%" }} />
-          <h1 className="text-2xl font-bold">일정 조율 시트</h1>
+          <h1 className="text-2xl font-bold">
+            <span className="s-big">S</span>chedule <span className="s-big">S</span>heet
+          </h1>
           <p className="muted mt-1" style={{ minHeight: "1.5em" }}>
             {tagline}
           </p>

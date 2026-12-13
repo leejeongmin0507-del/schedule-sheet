@@ -215,10 +215,25 @@ export function SheetIcon({
 }) {
   const c = SHEET_COLORS[color] ?? SHEET_COLORS[0];
   const def = SHEET_ICONS[icon] ?? SHEET_ICONS.calendar;
+  const lum = (h: string) => {
+    const v = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+    const f = (x: number) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * f(v[0]) + 0.7152 * f(v[1]) + 0.0722 * f(v[2]);
+  };
+  const on = lum(c) > 0.35 ? "#111111" : "#ffffff";
   return (
     <span
       className="sicon"
-      style={{ width: size, height: size, background: `${c}2e`, color: c }}
+      style={
+        {
+          width: size,
+          height: size,
+          background: `${c}52`,
+          color: c,
+          "--ic": c,
+          "--ic-on": on,
+        } as React.CSSProperties
+      }
     >
       <svg
         width={size * 0.58}
@@ -226,7 +241,7 @@ export function SheetIcon({
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
-        strokeWidth="2"
+        strokeWidth="2.4"
         strokeLinecap="round"
         strokeLinejoin="round"
       >
@@ -282,5 +297,29 @@ export function IconPicker({
         ))}
       </div>
     </div>
+  );
+}
+
+export function ViewIcon({ kind }: { kind: "card" | "list" }) {
+  return (
+    <svg
+      className="vicon"
+      width="16"
+      height="16"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+    >
+      {kind === "card" ? (
+        <>
+          <rect x="1.5" y="1.5" width="13" height="13" rx="2" />
+          <path d="M1.5 8h13M8 1.5v13" />
+        </>
+      ) : (
+        <path d="M2 3.5h12M2 8h12M2 12.5h12" />
+      )}
+    </svg>
   );
 }

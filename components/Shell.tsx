@@ -7,6 +7,7 @@ import { supabase } from "@/lib/supabase";
 import Logo from "@/components/Logo";
 import {
   applyProfile,
+  setBodyLook,
   loadProfile,
   readCachedProfile,
   DEFAULT_PROFILE,
@@ -54,8 +55,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const cached = readCachedProfile();
     if (cached) {
-      document.body.dataset.theme = cached.theme;
-      document.body.dataset.pal = String(cached.palette);
+      setBodyLook(cached);
       setProfile(cached);
     }
     supabase.auth.getSession().then(async ({ data }) => {

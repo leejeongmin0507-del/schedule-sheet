@@ -7,6 +7,7 @@ import Shell from "@/components/Shell";
 import { IconPicker, SheetIcon, prefFrom, type SheetPref } from "@/components/sheetIcons";
 import ImportPanel from "./ImportPanel";
 import InvitePanel from "@/components/InvitePanel";
+import { usePrefs } from "@/lib/profile";
 
 type Slot = "dawn" | "day" | "night" | "allday";
 type Lane = "dawn" | "day" | "night";
@@ -84,6 +85,10 @@ export default function SheetPage() {
   const [entries, setEntries] = useState<Entry[]>([]);
   const savingRef = useRef(false);
 
+  const prefs = usePrefs();
+  const cud = prefs.cud;
+  const pict = prefs.marks === "pict";
+  const [addMode, setAddMode] = useState(false);
   const [multiDays, setMultiDays] = useState<string[]>([]);
   const [bulkSlots, setBulkSlots] = useState<Slot[]>([]);
   const [bulkMemo, setBulkMemo] = useState("");
@@ -371,6 +376,66 @@ export default function SheetPage() {
     return bars;
   }
 
+  const PICT_IMG: Record<Lane, string> = {
+    dawn: "/icons/dawn.png",
+    day: "/icons/sun.png",
+    night: "/icons/moon.png",
+  };
+  const PICT_LABEL: Record<Lane, string> = { dawn: "새벽", day: "낮", night: "밤" };
+
+  function cudColor(n: number) {
+    return n >= 2 ? "rgb(0 65 255)" : "rgb(53 161 107)";
+  }
+
+  function cudMarks(week: (number | null)[]) {
+    const out: React.ReactNode[] = [];
+    week.forEach((d, c) => {
+      if (d === null) return;
+      const info = dayInfo(ymd(year, month, d));
+      const n = info.users.length;
+      if (n === 0) return;
+      if (!info.blocked) {
+        out.push(
+          <svg
+            key={`x${c}`}
+            className="cud-x"
+            style={{ gridColumn: c + 1 }}
+            width="34"
+            height="34"
+            viewBox="0 0 34 34"
+            fill="none"
+            stroke={cudColor(n)}
+            strokeWidth="4"
+            strokeLinecap="round"
+          >
+            <circle cx="17" cy="17" r="14" />
+            <path d="M11 11l12 12M23 11L11 23" />
+          </svg>
+        );
+      }
+      LANES.forEach((lane, li) => {
+        const has = info.users.some(
+          (u) => !info.perUser[u].full && info.perUser[u].lanes.includes(lane)
+        );
+        if (!has) return;
+        out.push(
+          <div
+            key={`pc${c}${lane}`}
+            className="pict"
+            style={{ gridColumn: c + 1, gridRow: li + 2 }}
+          >
+            <i
+              className="pg orig"
+              title={`${PICT_LABEL[lane]} 불가`}
+              style={{ "--pimg": `url(${PICT_IMG[lane]})` } as React.CSSProperties}
+            />
+          </div>
+        );
+      });
+    });
+    return out;
+  }
+
   function moveMonth(delta: number) {
     const d = new Date(year, month + delta, 1);
     setYear(d.getFullYear());
@@ -391,19 +456,28 @@ export default function SheetPage() {
 
   const bulkDays = [...multiDays].sort();
 
+  function fillFrom(day: string) {
+    const mine = (byDay[day] ?? []).filter((e) => e.user_id === me);
+    setBulkSlots(mine.map((e) => e.slot));
+    setBulkMemo(mine[0]?.memo ?? "");
+  }
+
   function onDayClick(day: string) {
     setBulkMsg("");
-    const next = multiDays.includes(day)
-      ? multiDays.filter((x) => x !== day)
-      : [...multiDays, day];
+    let next: string[];
+    if (addMode) {
+      next = multiDays.includes(day)
+        ? multiDays.filter((x) => x !== day)
+        : [...multiDays, day];
+    } else {
+      next = multiDays.length === 1 && multiDays[0] === day ? [] : [day];
+    }
     setMultiDays(next);
     if (next.length === 0) {
       setBulkSlots([]);
       setBulkMemo("");
     } else if (next.length === 1) {
-      const mine = (byDay[next[0]] ?? []).filter((e) => e.user_id === me);
-      setBulkSlots(mine.map((e) => e.slot));
-      setBulkMemo(mine[0]?.memo ?? "");
+      fillFrom(next[0]);
     }
     if (next.length > 0 && multiDays.length === 0) {
       setTimeout(() => {
@@ -428,35 +502,88 @@ export default function SheetPage() {
     savingRef.current = true;
     setBulkMsg("");
     try {
-      for (let i = 0; i < bulkDays.length; i += 100) {
+      const chunk = <T,>(arr: T[], n: number) => {
+        const out: T[][] = [];
+        for (let k = 0; k < arr.length; k += n) out.push(arr.slice(k, k + n));
+        return out;
+      };
+      const existing: Record<string, { slot: Slot; memo: string | null }[]> = {};
+      for (const part of chunk(bulkDays, 100)) {
+        const got = await supabase
+          .from("unavailable")
+          .select("day, slot, memo")
+          .eq("sheet_id", id)
+          .eq("user_id", me)
+          .in("day", part);
+        if (got.error) return setBulkMsg(got.error.message);
+        (got.data ?? []).forEach((r: { day: string; slot: Slot; memo: string | null }) => {
+          existing[r.day] = [...(existing[r.day] ?? []), { slot: r.slot, memo: r.memo }];
+        });
+      }
+      const memoText = bulkMemo.trim() || null;
+      const delDays: string[] = [];
+      const rows: { sheet_id: string; user_id: string; day: string; slot: Slot; memo: string | null }[] = [];
+      const memoDays: string[] = [];
+      const chosen = Array.from(new Set(bulkSlots));
+
+      if (remove) {
+        delDays.push(...bulkDays);
+      } else if (bulkDays.length === 1) {
+        delDays.push(bulkDays[0]);
+        chosen.forEach((slot) =>
+          rows.push({ sheet_id: id, user_id: me, day: bulkDays[0], slot, memo: memoText })
+        );
+      } else {
+        bulkDays.forEach((day) => {
+          const have = existing[day] ?? [];
+          const haveSlots = have.map((x) => x.slot);
+          const keepMemo = memoText ?? have.find((x) => x.memo)?.memo ?? null;
+          if (haveSlots.includes("allday")) {
+            if (memoText) memoDays.push(day);
+            return;
+          }
+          if (chosen.includes("allday")) {
+            delDays.push(day);
+            rows.push({ sheet_id: id, user_id: me, day, slot: "allday", memo: keepMemo });
+            return;
+          }
+          if (memoText) memoDays.push(day);
+          chosen
+            .filter((sl) => !haveSlots.includes(sl))
+            .forEach((slot) =>
+              rows.push({ sheet_id: id, user_id: me, day, slot, memo: keepMemo })
+            );
+        });
+      }
+
+      for (const part of chunk(delDays, 100)) {
         const del = await supabase
           .from("unavailable")
           .delete()
           .eq("sheet_id", id)
           .eq("user_id", me)
-          .in("day", bulkDays.slice(i, i + 100));
+          .in("day", part);
         if (del.error) return setBulkMsg(del.error.message);
       }
-      if (!remove) {
-        const slots = Array.from(new Set(bulkSlots));
-        const rows = bulkDays.flatMap((day) =>
-          slots.map((slot) => ({
-            sheet_id: id,
-            user_id: me,
-            day,
-            slot,
-            memo: bulkMemo.trim() || null,
-          }))
-        );
-        for (let i = 0; i < rows.length; i += 200) {
-          const ins = await supabase.from("unavailable").insert(rows.slice(i, i + 200));
-          if (ins.error) return setBulkMsg(ins.error.message);
-        }
+      for (const part of chunk(memoDays, 100)) {
+        const up = await supabase
+          .from("unavailable")
+          .update({ memo: memoText })
+          .eq("sheet_id", id)
+          .eq("user_id", me)
+          .in("day", part);
+        if (up.error) return setBulkMsg(up.error.message);
+      }
+      for (const part of chunk(rows, 200)) {
+        const ins = await supabase.from("unavailable").insert(part);
+        if (ins.error) return setBulkMsg(ins.error.message);
       }
       setBulkMsg(
         remove
           ? `${bulkDays.length}일의 일정을 삭제했습니다.`
-          : `${bulkDays.length}일에 저장했습니다.`
+          : bulkDays.length > 1
+            ? `${bulkDays.length}일에 시간대가 추가되었습니다.`
+            : "저장되었습니다."
       );
       if (remove) {
         setBulkSlots([]);
@@ -466,6 +593,26 @@ export default function SheetPage() {
     } finally {
       savingRef.current = false;
     }
+  }
+
+  async function resetMine() {
+    if (!sheet) return;
+    const ok = window.confirm(
+      `"${sheet.name}" 시트에 입력한 내 불가 일정을 모두 초기화하시겠습니까?\n\n입력한 불가 날짜와 메모가 모두 삭제됩니다.`
+    );
+    if (!ok) return;
+    setPageMsg("");
+    const { error } = await supabase
+      .from("unavailable")
+      .delete()
+      .eq("sheet_id", id)
+      .eq("user_id", me);
+    if (error) return setPageMsg(error.message);
+    setMultiDays([]);
+    setBulkSlots([]);
+    setBulkMemo("");
+    setAddMode(false);
+    loadMonth();
   }
 
   async function savePersonal() {
@@ -621,7 +768,10 @@ export default function SheetPage() {
                 이름 변경
               </button>
             )}
-            <button className="btn-sm btn-danger" onClick={leaveSheet}>
+            <button className="btn-sm" onClick={resetMine}>
+              내 일정 초기화
+            </button>
+            <button className="btn-sm btn-danger push-right" onClick={leaveSheet}>
               나가기
             </button>
           </div>
@@ -681,7 +831,14 @@ export default function SheetPage() {
                         key={day}
                         onClick={() => onDayClick(day)}
                         title={tip || undefined}
-                        className={`cal-cell ${isPicked ? "picked" : ""}`}
+                        className={`cal-cell ${isPicked ? "picked" : ""} ${
+                          cud && info.blocked ? "cud-fill" : ""
+                        }`}
+                        style={
+                          cud && info.blocked
+                            ? { backgroundColor: cudColor(info.users.length) }
+                            : undefined
+                        }
                       >
                         <span className="day-num">{d}</span>
                       </button>
@@ -690,7 +847,9 @@ export default function SheetPage() {
                 </div>
 
                 <div className="week-bars">
-                  {weekBars(week).map((b) => {
+                  {cud && cudMarks(week)}
+                  {!cud &&
+                    weekBars(week).map((b) => {
                     const colStyle = {
                       gridColumn: `${b.col + 1} / span ${b.span}`,
                     };
@@ -715,6 +874,30 @@ export default function SheetPage() {
                         />
                       );
                     const who = b.users ?? [];
+                    if (pict) {
+                      const lane = LANES[(b.row ?? 2) - 2];
+                      const pc =
+                        who.length >= 2
+                          ? "var(--multi)"
+                          : `rgb(var(--p${colorOf[who[0]] ?? 1}))`;
+                      return Array.from({ length: b.span }, (_, k) => (
+                        <div
+                          key={`${b.key}-${k}`}
+                          className="pict"
+                          style={{ gridColumn: b.col + k + 1, gridRow: b.row }}
+                        >
+                          <i
+                            className="pg"
+                            style={
+                              {
+                                "--pc": pc,
+                                "--pimg": `url(${PICT_IMG[lane]})`,
+                              } as React.CSSProperties
+                            }
+                          />
+                        </div>
+                      ));
+                    }
                     const everyone = members.length > 1 && who.length === members.length;
                     const cols = who.map(
                       (u) => `rgb(var(--p${colorOf[u] ?? 1}) / var(--ca))`
@@ -747,23 +930,62 @@ export default function SheetPage() {
             ))}
           </div>
 
+          {cud && (
+            <div className="cud-legend">
+              <span>
+                <i style={{ background: "rgb(53 161 107)" }} />
+                초록 칸은 1명이 불가능한 날입니다.
+              </span>
+              <span>
+                <i style={{ background: "rgb(0 65 255)" }} />
+                파랑 칸은 2명 이상이 불가능한 날입니다.
+              </span>
+              <span>
+                <svg width="18" height="18" viewBox="0 0 34 34" fill="none" stroke="#000" strokeWidth="4" strokeLinecap="round">
+                  <circle cx="17" cy="17" r="14" />
+                  <path d="M11 11l12 12M23 11L11 23" />
+                </svg>
+                원 안의 X는 일부 시간만 불가능한 날입니다. 초록은 1명, 파랑은 2명 이상입니다.
+              </span>
+              <span>
+                <i className="pg orig" style={{ "--pimg": "url(/icons/dawn.png)" } as React.CSSProperties} />
+                새벽
+                <i className="pg orig" style={{ "--pimg": "url(/icons/sun.png)" } as React.CSSProperties} />
+                낮
+                <i className="pg orig" style={{ "--pimg": "url(/icons/moon.png)" } as React.CSSProperties} />
+                밤 불가가 해당 아이콘으로 표시됩니다.
+              </span>
+            </div>
+          )}
         </section>
 
         {/* 내 일정 입력 */}
         <section className="card area-day">
-          <h2 className="card-title">내 일정</h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="card-title">
+              내 일정
+              {bulkDays.length === 1 ? ` · ${bulkDays[0]}` : ""}
+              {bulkDays.length > 1 ? ` · ${bulkDays.length}일 선택` : ""}
+            </h2>
+            {bulkDays.length > 0 && (
+              <button
+                className={`btn-sm ${addMode ? "add-on" : ""}`}
+                onClick={() => setAddMode((v) => !v)}
+              >
+                {addMode ? "날짜 추가 끝내기" : "날짜 추가"}
+              </button>
+            )}
+          </div>
           {bulkDays.length === 0 && (
-            <p className="muted mt-1 text-sm">
-              달력에서 날짜를 누르면 여기서 불가능한 시간을 입력할 수 있습니다.
-            </p>
+            <p className="muted mt-1 text-sm">날짜가 선택되면 이곳에 입력 칸이 표시됩니다.</p>
           )}
           {bulkDays.length > 0 && (
             <div id="day-panel" className="mt-2">
-              <p className="text-sm font-bold">
-                {bulkDays.length === 1
-                  ? bulkDays[0]
-                  : `선택한 날짜: ${bulkDays.length}일`}
-              </p>
+              {bulkDays.length > 1 && (
+                <p className="text-sm font-bold">
+                  {bulkDays.map((d) => Number(d.slice(8))).join(", ")}일
+                </p>
+              )}
 
               {selectedGroups.length > 0 && (
                 <ul className="muted mt-2 text-sm">
@@ -809,6 +1031,7 @@ export default function SheetPage() {
                     setBulkSlots([]);
                     setBulkMemo("");
                     setBulkMsg("");
+                    setAddMode(false);
                   }}
                 >
                   선택 해제

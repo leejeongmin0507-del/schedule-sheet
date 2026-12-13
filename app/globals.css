@@ -11,7 +11,10 @@ body[data-theme="navy"] {
   --card: #5288f5;
   --line: #9db6e8;
   --ink: #0a1230;
-  --muted: #17275a;
+  --muted: #0a1a4a;
+  --sun: #6e0c22;
+  --sat: #ffffff;
+  --multi: #0a1a4a;
   --accent: #0a1a4a;
   --accent-soft: #a9c2f7;
   --accent-ink: #ffffff;
@@ -21,8 +24,8 @@ body[data-theme="navy"] {
   --danger: #6e0c22;
   --danger-soft: #ffd9de;
   --gray-fill: rgba(10, 18, 48, 0.16);
-  --fa: 0.26;
-  --ca: 0.85;
+  --fa: 0.5;
+  --ca: 0.92;
   --r: 8px;
   --rc: 6px;
   color-scheme: light;
@@ -39,7 +42,10 @@ body[data-theme="beige"] {
   --card: #fbf6ef;
   --line: #dccfb8;
   --ink: #3a2b22;
-  --muted: #5f4d3b;
+  --muted: #46362a;
+  --sun: #9c2f1f;
+  --sat: #2a58b8;
+  --multi: #3a2b22;
   --accent: #6b4e3d;
   --accent-soft: #e8dac2;
   --accent-ink: #ffffff;
@@ -58,7 +64,10 @@ body[data-theme="retro"] {
   --card: #fdd6d4;
   --line: #d4a8b4;
   --ink: #2a2418;
-  --muted: #5d513f;
+  --muted: #46392a;
+  --sun: #a3162c;
+  --sat: #1d4fb0;
+  --multi: #4a3c00;
   --accent: #4a3c00;
   --accent-soft: #f7e3b0;
   --accent-ink: #ffffff;
@@ -78,7 +87,10 @@ body[data-theme="pop"] {
   --card: #9b332e;
   --line: #c98a3a;
   --ink: #f6d568;
-  --muted: #e9bd60;
+  --muted: #fbe7a0;
+  --sun: #ffd0c8;
+  --sat: #cfe6ff;
+  --multi: #f6d568;
   --accent: #f6d768;
   --accent-soft: #c2544a;
   --accent-ink: #1b2743;
@@ -89,8 +101,8 @@ body[data-theme="pop"] {
   --danger-soft: #6b2320;
   --gray-fill: rgba(255, 255, 255, 0.16);
   --cell: #1b2743;
-  --fa: 0.34;
-  --ca: 0.85;
+  --fa: 0.55;
+  --ca: 0.92;
   color-scheme: dark;
 }
 body[data-theme="ember"] {
@@ -101,7 +113,10 @@ body[data-theme="ember"] {
   --card: #f8f6f1;
   --line: #d6d2c8;
   --ink: #1f1f1f;
-  --muted: #3d3b39;
+  --muted: #2b2a29;
+  --sun: #8a1208;
+  --sat: #1f4fa8;
+  --multi: #1f1f1f;
   --accent: #d53525;
   --accent-soft: #f8d9d4;
   --accent-ink: #ffffff;
@@ -111,27 +126,9 @@ body[data-theme="ember"] {
   --danger: #5a0e08;
   --danger-soft: #f6d6d1;
   --gray-fill: rgba(31, 31, 31, 0.16);
-  --tile: #8c8a88;
-}
-body[data-theme="cream"] {
-  --page: #8c8a88;
-  --shell: #1f1f1f;
-  --shell-hover: #383838;
-  --surface: #8c8a88;
-  --card: #f8f6f1;
-  --line: #d6d2c8;
-  --ink: #17110f;
-  --muted: #2a1512;
-  --accent: #d53525;
-  --accent-soft: #f8d9d4;
-  --accent-ink: #ffffff;
-  --btn-bg: #d53525;
-  --btn-hover: #e34735;
-  --btn-ink: #ffffff;
-  --danger: #4a0d08;
-  --danger-soft: #f6d6d1;
-  --gray-fill: rgba(31, 31, 31, 0.16);
-  --tile: #d53525;
+  --tile: #6b6967;
+  --tile-ink: #ffffff;
+  --tile-muted: #f0eeea;
 }
 body[data-theme="dark"] {
   --page: #2a2c31;
@@ -141,7 +138,10 @@ body[data-theme="dark"] {
   --card: #3e4147;
   --line: #51555c;
   --ink: #eceef1;
-  --muted: #a4a9b3;
+  --muted: #bcc1ca;
+  --sun: #ff9aa4;
+  --sat: #8fbaff;
+  --multi: #eceef1;
   --accent: #4f8cff;
   --accent-soft: #3b4b6b;
   --accent-ink: #ffffff;
@@ -151,8 +151,8 @@ body[data-theme="dark"] {
   --danger: #ff8590;
   --danger-soft: #5c3b42;
   --gray-fill: rgba(255, 255, 255, 0.14);
-  --fa: 0.34;
-  --ca: 0.85;
+  --fa: 0.55;
+  --ca: 0.92;
   --r: 8px;
   --rc: 6px;
   color-scheme: dark;
@@ -264,6 +264,7 @@ body {
   font-family: "Pretendard Variable", Pretendard, -apple-system, "Segoe UI",
     "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
   font-size: 14px;
+  font-weight: 500;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
@@ -378,6 +379,19 @@ a {
   display: grid;
   gap: 12px;
   grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+}
+.sheet-card,
+.item,
+.tabs {
+  color: var(--tile-ink, var(--ink));
+}
+.sheet-card .muted,
+.item .muted {
+  color: var(--tile-muted, var(--muted));
+}
+.tabs .tab.active,
+.tabs .tab:hover:not(:disabled) {
+  color: var(--ink);
 }
 .sheet-card {
   display: flex;
@@ -611,7 +625,7 @@ input[type="date"],
 select,
 textarea {
   font: inherit;
-  color: var(--ink);
+  color: var(--tile-ink, var(--ink));
   background: var(--tile, var(--surface));
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -622,13 +636,14 @@ select:focus,
 textarea:focus {
   outline: 2px solid var(--accent);
   outline-offset: 0;
+  color: var(--ink);
   background: var(--card);
 }
 textarea {
   resize: vertical;
 }
 ::placeholder {
-  color: var(--muted);
+  color: var(--tile-muted, var(--muted));
 }
 input[type="checkbox"] {
   accent-color: var(--btn-bg);
@@ -651,11 +666,18 @@ input[type="checkbox"] {
   font-weight: 600;
   color: var(--muted);
 }
+.wk {
+  font-weight: 800;
+}
 .wk-sun {
-  color: var(--danger);
+  color: var(--sun);
 }
 .wk-sat {
-  color: #4f8cff;
+  color: var(--sat);
+}
+body[data-theme="navy"] .wk-sat,
+body:not([data-theme]) .wk-sat {
+  text-shadow: 0 1px 1px rgba(10, 18, 48, 0.6);
 }
 .week {
   position: relative;
@@ -708,17 +730,26 @@ input[type="checkbox"] {
 }
 .cal-cell.picked,
 .cal-cell.picked:hover:not(:disabled) {
-  border: 2px dashed var(--ink);
+  border: 2px solid var(--ink);
   padding: 5px;
+  background: color-mix(in srgb, var(--accent) 26%, var(--cell, var(--card)));
 }
 .cal-cell.picked::after {
   content: "✓";
   position: absolute;
-  top: 3px;
-  right: 6px;
-  z-index: 2;
-  font-size: 12px;
-  font-weight: 800;
+  top: 4px;
+  right: 4px;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--card);
+  font-size: 15px;
+  font-weight: 900;
+  line-height: 1;
 }
 .mode-tabs {
   display: flex;
@@ -1197,6 +1228,7 @@ input[type="checkbox"] {
 }
 .info-foot {
   display: flex;
+  align-items: center;
   gap: 6px;
   margin-top: 14px;
   padding-top: 12px;
@@ -1473,4 +1505,149 @@ input[type="checkbox"] {
   color: var(--danger);
   background: var(--danger-soft);
   border-radius: 12px;
+}
+
+.info-foot .push-right {
+  margin-left: auto;
+}
+.s-big {
+  font-size: 1.35em;
+  font-weight: 900;
+}
+.vicon {
+  display: block;
+}
+.add-on {
+  background: var(--ink);
+  color: var(--card);
+}
+
+/* ===== 시트 아이콘 스타일 ===== */
+body[data-icon="solid"] .sicon {
+  background: var(--ic) !important;
+  color: var(--ic-on) !important;
+}
+
+/* ===== 글자 크기 ===== */
+body[data-size="110"] { zoom: 1.1; }
+body[data-size="120"] { zoom: 1.2; }
+body[data-size="130"] { zoom: 1.3; }
+
+/* ===== 달력 시간대 픽토그램 ===== */
+.pict {
+  align-self: center;
+  justify-self: start;
+  margin-left: 6px;
+  z-index: 2;
+}
+.pg {
+  display: block;
+  width: 18px;
+  height: 18px;
+  background: var(--pc);
+  -webkit-mask: var(--pimg) center / contain no-repeat;
+  mask: var(--pimg) center / contain no-repeat;
+}
+.pg.orig {
+  background: var(--pimg) center / contain no-repeat;
+  -webkit-mask: none;
+  mask: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  box-shadow: 0 0 0 2px #fff;
+}
+.cud-x {
+  grid-row: 1 / 6;
+  align-self: end;
+  justify-self: end;
+  margin: 0 5px 5px 0;
+  z-index: 2;
+}
+.cud-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  font-weight: 700;
+}
+.cud-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.cud-legend i {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+}
+.opt:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ===== CUD 모드: 색각 특성과 관계없이 구분되도록 고대비 + CUD 권장 색 ===== */
+body[data-cud="1"][data-theme],
+body[data-cud="1"]:not([data-theme]) {
+  --page: #ffffff;
+  --surface: #ffffff;
+  --card: #ffffff;
+  --cell: #ffffff;
+  --tile: #ffffff;
+  --shell: #000000;
+  --ink: #000000;
+  --muted: #1a1a1a;
+  --line: #5a5a5a;
+  --accent: #0041ff;
+  --accent-soft: #cfe0ff;
+  --accent-ink: #ffffff;
+  --btn-bg: #000000;
+  --btn-hover: #333333;
+  --btn-ink: #ffffff;
+  --danger: #a31300;
+  --danger-soft: #ffd9d2;
+  --gray-fill: rgba(0, 0, 0, 0.25);
+  --sun: #a31300;
+  --sat: #0041ff;
+  --multi: #000000;
+  --tile-ink: #000000;
+  --tile-muted: #1a1a1a;
+  --fa: 1;
+  --ca: 1;
+  color-scheme: light;
+}
+body[data-cud="1"][data-pal] {
+  --p1: 0 65 255;
+  --p2: 255 40 0;
+  --p3: 53 161 107;
+  --p4: 255 153 0;
+  --p5: 154 0 121;
+  --p6: 102 204 255;
+  --p7: 255 153 160;
+  --p8: 102 51 0;
+  --p9: 250 245 0;
+  --p10: 127 135 143;
+}
+body[data-cud="1"] .day-num {
+  text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff;
+}
+body[data-cud="1"] .cal-cell.cud-fill .day-num {
+  color: #fff;
+  text-shadow: 0 0 2px #000, 0 0 2px #000, 0 0 3px #000;
+}
+body[data-cud="1"] .btn-primary,
+body[data-cud="1"] .nav-tab.active {
+  text-shadow: 0 0 2px #000, 0 0 3px #000;
+}
+body[data-cud="1"] .cal-cell {
+  border: 1px solid #000;
+}
+body[data-cud="1"] .cal-cell.picked {
+  border: 3px solid #000;
+  padding: 4px;
+  background: #fff3a8;
 }

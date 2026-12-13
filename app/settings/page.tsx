@@ -4,23 +4,24 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import Shell, { Avatar } from "@/components/Shell";
+import { ViewIcon } from "@/components/sheetIcons";
 import {
   DEFAULT_PROFILE,
   clearProfileCache,
   loadProfile,
   saveProfile,
+  type Prefs,
   type Profile,
   type Theme,
 } from "@/lib/profile";
 
-const THEMES: { key: Theme; letter: string; label: string }[] = [
-  { key: "navy", letter: "A", label: "기본" },
-  { key: "beige", letter: "B", label: "웜 베이지" },
-  { key: "retro", letter: "C", label: "레트로" },
-  { key: "pop", letter: "D", label: "고대비" },
-  { key: "ember", letter: "E", label: "레드 그레이 (빨강 바탕)" },
-  { key: "cream", letter: "F", label: "레드 그레이 (회색 바탕)" },
-  { key: "dark", letter: "G", label: "다크" },
+const THEMES: { key: Theme; label: string }[] = [
+  { key: "navy", label: "기본" },
+  { key: "beige", label: "베이지" },
+  { key: "retro", label: "레트로" },
+  { key: "pop", label: "고대비" },
+  { key: "ember", label: "레드 그레이" },
+  { key: "dark", label: "다크" },
 ];
 const THEME_SW: Record<Theme, string[]> = {
   navy: ["#e9edef", "#5288f5", "#0a1a4a"],
@@ -98,7 +99,15 @@ function ThemePreview() {
   );
 }
 
-const PALETTE_NAMES = ["듀오 믹스", "와인 & 샌드", "블루 & 앰버", "네이처", "파스텔", "무채색"];
+const PALETTE_ORDER = [4, 6, 5, 3, 2, 1];
+const PALETTE_NAMES: Record<number, string> = {
+  4: "기본",
+  6: "그레이",
+  5: "봄",
+  3: "여름",
+  2: "가을",
+  1: "겨울",
+};
 
 async function toSquareBlob(file: File, size = 256): Promise<Blob> {
   const url = URL.createObjectURL(file);
@@ -174,6 +183,10 @@ export default function SettingsPage() {
     setProfile(r.profile);
     if (r.error) say(key, r.error);
     return r;
+  }
+
+  async function setPref(p: Partial<Prefs>) {
+    await patch("look", { prefs: { ...profile.prefs, ...p } });
   }
 
   async function saveNick() {
@@ -306,11 +319,94 @@ export default function SettingsPage() {
         <section className="panel-flat set-look">
           <h2 className="card-title">Appearance</h2>
           <div className="ctl">
+            <span className="ctl-label">CUD</span>
+            <div className="seg seg-wide">
+              <button
+                className={!profile.prefs.cud ? "active" : ""}
+                onClick={() => setPref({ cud: false })}
+              >
+                끄기
+              </button>
+              <button
+                className={profile.prefs.cud ? "active" : ""}
+                onClick={() =>
+                  setPref({ cud: true, size: Math.max(110, profile.prefs.size) as Prefs["size"] })
+                }
+              >
+                켜기
+              </button>
+            </div>
+            <p className="muted mt-1 text-xs">
+              {profile.prefs.cud
+                ? "고대비 화면과 색각 특성에 관계없이 구분되는 색이 사용됩니다. 테마와 블록 색은 이 모드에서 변경되지 않습니다."
+                : "색각 특성과 관계없이 구분되도록 고대비 화면과 권장 색이 적용됩니다."}
+            </p>
+          </div>
+          <div className="ctl">
+            <span className="ctl-label">text size</span>
+            <div className="seg seg-wide">
+              {([100, 110, 120, 130] as const).map((n) => (
+                <button
+                  key={n}
+                  className={
+                    (profile.prefs.cud ? Math.max(110, profile.prefs.size) : profile.prefs.size) === n
+                      ? "active"
+                      : ""
+                  }
+                  disabled={profile.prefs.cud && n < 110}
+                  onClick={() => setPref({ size: n })}
+                >
+                  {n}%
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="ctl">
+            <span className="ctl-label">calendar marks</span>
+            <div className="seg seg-wide">
+              <button
+                className={profile.prefs.marks === "bar" ? "active" : ""}
+                onClick={() => setPref({ marks: "bar" })}
+              >
+                막대
+              </button>
+              <button
+                className={profile.prefs.marks === "pict" ? "active" : ""}
+                onClick={() => setPref({ marks: "pict" })}
+              >
+                픽토그램
+              </button>
+            </div>
+            <p className="muted mt-1 text-xs">
+              {profile.prefs.marks === "pict"
+                ? "새벽, 낮, 밤 불가가 작은 그림으로 표시됩니다. 둘 이상이 겹치면 가장 진한 색으로 표시됩니다."
+                : "새벽, 낮, 밤 불가가 색 막대로 표시됩니다."}
+            </p>
+          </div>
+          <div className="ctl">
+            <span className="ctl-label">sheet icon</span>
+            <div className="seg seg-wide">
+              <button
+                className={profile.prefs.icon === "light" ? "active" : ""}
+                onClick={() => setPref({ icon: "light" })}
+              >
+                옅은 배경
+              </button>
+              <button
+                className={profile.prefs.icon === "solid" ? "active" : ""}
+                onClick={() => setPref({ icon: "solid" })}
+              >
+                진한 배경
+              </button>
+            </div>
+          </div>
+          <div className="ctl">
             <span className="ctl-label">theme</span>
             <div className="opt-grid">
               {THEMES.map((t) => (
                 <button
                   key={t.key}
+                  disabled={profile.prefs.cud}
                   className={`opt ${profile.theme === t.key ? "active" : ""}`}
                   onClick={() => patch("look", { theme: t.key })}
                 >
@@ -327,10 +423,11 @@ export default function SettingsPage() {
           <div className="ctl">
             <span className="ctl-label">block color</span>
             <div className="opt-grid">
-              {[1, 2, 3, 4, 5, 6].map((k) => (
+              {PALETTE_ORDER.map((k) => (
                 <button
                   key={k}
                   data-pal={k}
+                  disabled={profile.prefs.cud}
                   className={`opt ${profile.palette === k ? "active" : ""}`}
                   onClick={() => patch("look", { palette: k })}
                 >
@@ -339,7 +436,7 @@ export default function SettingsPage() {
                       <i key={i} style={{ background: `rgb(var(--p${i}))` }} />
                     ))}
                   </span>
-                  {PALETTE_NAMES[k - 1]}
+                  {PALETTE_NAMES[k]}
                 </button>
               ))}
             </div>
@@ -352,14 +449,14 @@ export default function SettingsPage() {
                 onClick={() => patch("look", { list_view: "card" })}
                 title="카드형"
               >
-                ▦
+                <ViewIcon kind="card" />
               </button>
               <button
                 className={profile.list_view === "list" ? "active" : ""}
                 onClick={() => patch("look", { list_view: "list" })}
                 title="목록형"
               >
-                ☰
+                <ViewIcon kind="list" />
               </button>
             </div>
           </div>
