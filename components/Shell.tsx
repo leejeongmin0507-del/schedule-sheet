@@ -74,7 +74,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
       <header className="nav">
         <Link href="/sheets" className="nav-logo">
           <span className="side-logo">
-            <Logo size={20} />
+            <Logo size={36} />
           </span>
           <b className="nav-name">Schedule Sheet</b>
         </Link>

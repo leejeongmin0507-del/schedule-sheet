@@ -287,12 +287,7 @@ a {
 .side-logo {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-weight: 800;
+  color: var(--ink);
 }
 .nav-name {
   font-size: 15px;
@@ -1347,5 +1342,115 @@ input[type="checkbox"] {
   .pchip {
     font-size: 10px;
     padding: 0 3px;
+  }
+}
+
+/* ===== 로그인: 달력(슬레이트) 모양 ===== */
+.slate {
+  position: relative;
+  width: 100%;
+  max-width: 400px;
+  margin-top: 48px;
+}
+.slate-top {
+  position: relative;
+  padding: 26px 28px 20px;
+  color: var(--ink);
+  background: var(--card);
+  border-radius: 22px 22px 0 0;
+  transform-origin: 0% 100%;
+  transition: transform 0.36s cubic-bezier(0.55, 0, 0.95, 0.55);
+}
+.slate-top.open {
+  transform: rotate(-8deg);
+  transition: transform 0.5s cubic-bezier(0.2, 0.85, 0.3, 1.05);
+}
+.slate-top.clap {
+  animation: slate-clap 0.8s infinite;
+}
+@keyframes slate-clap {
+  0% {
+    transform: rotate(0);
+    animation-timing-function: ease-out;
+  }
+  35% {
+    transform: rotate(-13deg);
+    animation-timing-function: cubic-bezier(0.6, 0, 1, 0.6);
+  }
+  55%,
+  100% {
+    transform: rotate(0);
+  }
+}
+.slate-ring {
+  position: absolute;
+  top: -32px;
+  width: 38px;
+  height: 32px;
+  background: var(--card);
+  border-radius: 19px 19px 0 0;
+}
+.slate-ring::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--shell);
+}
+.slate-bot {
+  margin-top: 14px;
+  padding: 24px 28px 28px;
+  color: #fff;
+  background: var(--shell);
+  border-radius: 0 0 22px 22px;
+}
+.slate-bot .tabs {
+  background: rgba(255, 255, 255, 0.14);
+}
+.slate-bot .tab {
+  color: rgba(255, 255, 255, 0.8);
+}
+.slate-bot .tab:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.16);
+}
+.slate-bot .tab.active,
+.slate-bot .tab.active:hover:not(:disabled) {
+  background: var(--card);
+  color: var(--ink);
+}
+.slate-bot .btn-primary {
+  color: var(--ink);
+  background: var(--card);
+  border-color: var(--card);
+}
+.slate-bot .btn-primary:hover:not(:disabled) {
+  background: var(--accent-soft);
+  border-color: var(--accent-soft);
+}
+.slate-bot .btn-primary:disabled {
+  color: rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.28);
+  border-color: transparent;
+}
+.slate-msg {
+  padding: 8px 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--danger);
+  background: var(--danger-soft);
+  border-radius: 12px;
+}
+.slate-note {
+  color: rgba(255, 255, 255, 0.72);
+}
+@media (prefers-reduced-motion: reduce) {
+  .slate-top,
+  .slate-top.open {
+    transition: none;
+  }
+  .slate-top.clap {
+    animation: none;
   }
 }
