@@ -1920,6 +1920,8 @@ body[data-cud="1"] .cud-x {
   grid-row: 1 / 6;
   left: 0;
   right: 0;
+  top: 0;
+  height: 100%;
   box-sizing: border-box;
   border: 1.5px solid rgb(var(--pn));
   border-radius: var(--rc);
