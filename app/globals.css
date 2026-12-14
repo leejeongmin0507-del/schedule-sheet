@@ -2059,3 +2059,93 @@ body[data-cud="1"] .cud-x {
   margin: 0;
   accent-color: var(--btn-bg);
 }
+
+/* ===== 확정 일정 핀 ===== */
+.evpin {
+  display: inline-block;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  background: #d9363e;
+  -webkit-mask: var(--evimg) center / contain no-repeat;
+  mask: var(--evimg) center / contain no-repeat;
+}
+.ev-flag { --evimg: url(/icons/flag.png); }
+.ev-pushpin { --evimg: url(/icons/pushpin.png); }
+.ev-mappin { --evimg: url(/icons/mappin.png); }
+.evpin.ev-dog {
+  width: 24px;
+  background: url(/icons/dog.png) center / contain no-repeat;
+  -webkit-mask: none;
+  mask: none;
+}
+body[data-cud="1"] .evpin {
+  background: #000;
+}
+body[data-cud="1"] .evpin.ev-dog {
+  -webkit-mask: url(/icons/dogmask.png) center / contain no-repeat;
+  mask: url(/icons/dogmask.png) center / contain no-repeat;
+}
+.cell-pins {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  pointer-events: none;
+}
+.cell-pins b {
+  font-size: 11px;
+  font-weight: 800;
+}
+.cal-cell.picked .cell-pins {
+  right: 30px;
+}
+@media (max-width: 640px) {
+  .cell-pins .evpin {
+    width: 13px;
+    height: 13px;
+  }
+  .cell-pins .evpin.ev-dog {
+    width: 17px;
+  }
+  .cal-cell.picked .cell-pins {
+    right: 24px;
+  }
+}
+.ev-icons {
+  display: flex;
+  gap: 6px;
+}
+.ev-icons button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 38px;
+  padding: 0;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--tile, var(--card));
+}
+.ev-icons button.active {
+  border: 2px solid var(--ink);
+}
+.ev-icons .evpin {
+  width: 22px;
+  height: 22px;
+}
+.ev-icons .evpin.ev-dog {
+  width: 30px;
+}
+.ev-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ev-list li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}

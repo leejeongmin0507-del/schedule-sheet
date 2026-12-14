@@ -69,6 +69,15 @@ const SLOTS: { key: Slot; label: string; short: string }[] = [
 const GROUP_ORDER: Slot[] = ["allday", "dawn", "day", "night"];
 const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
 
+type Ev = { id: string; day: string; title: string; start_time: string | null; icon: string };
+const EV_ICONS: { k: string; label: string }[] = [
+  { k: "flag", label: "깃발" },
+  { k: "pushpin", label: "압정" },
+  { k: "mappin", label: "위치" },
+  { k: "dog", label: "강아지" },
+];
+const evTimeText = (t: string | null) => (t ? t.slice(0, 5) : "");
+
 const pad = (n: number) => String(n).padStart(2, "0");
 const ymd = (y: number, m: number, d: number) => `${y}-${pad(m + 1)}-${pad(d)}`;
 const slotShort = (s: Slot) => SLOTS.find((x) => x.key === s)?.short ?? "";
@@ -113,7 +122,7 @@ export default function SheetPage() {
     const h = (e: MouseEvent) => {
       const t = e.target as HTMLElement | null;
       if (!t || !t.closest) return;
-      if (t.closest(".cal-cell,.area-day,.pop-side,button,input,textarea,select,a,label,.nav")) return;
+      if (t.closest(".cal-cell,.area-day,.ev-card,.pop-side,button,input,textarea,select,a,label,.nav")) return;
       setMultiDays([]);
       setDraft({});
       setDraftMemo({});
@@ -124,11 +133,28 @@ export default function SheetPage() {
     return () => document.removeEventListener("click", h);
   }, [multiDays.length]);
 
+  const [events, setEvents] = useState<Ev[]>([]);
+  const [evEdit, setEvEdit] = useState<string | null>(null);
+  const [evIcon, setEvIcon] = useState("pushpin");
+  const [evTitle, setEvTitle] = useState("");
+  const [evTime, setEvTime] = useState("");
+  const [evMsg, setEvMsg] = useState("");
+
   const [personalNote, setPersonalNote] = useState("");
   const [personalMsg, setPersonalMsg] = useState("");
   const [otherNotes, setOtherNotes] = useState<Note[]>([]);
 
   const monthKey = `${year}-${pad(month + 1)}`;
+
+  const loadEvents = useCallback(async () => {
+    const { data } = await supabase
+      .from("confirmed_events")
+      .select("id, day, title, start_time, icon")
+      .eq("sheet_id", id)
+      .order("day")
+      .order("start_time", { nullsFirst: true });
+    setEvents((data as Ev[]) ?? []);
+  }, [id]);
 
   const loadMembers = useCallback(async () => {
     const { data: m } = await supabase
@@ -235,9 +261,10 @@ export default function SheetPage() {
       if (error || !data) return setError("시트를 찾을 수 없습니다.");
       setSheet(data as Sheet);
       await loadMembers();
+      await loadEvents();
     }
     init();
-  }, [id, router, loadMembers]);
+  }, [id, router, loadMembers, loadEvents]);
 
   const loadMonth = useCallback(async () => {
     const { data: s } = await supabase.auth.getSession();
@@ -708,6 +735,47 @@ export default function SheetPage() {
     loadMonth();
   }
 
+  function resetEvForm() {
+    setEvEdit(null);
+    setEvTitle("");
+    setEvTime("");
+    setEvIcon("pushpin");
+  }
+
+  async function saveEvent() {
+    const day = evEdit ? (events.find((e) => e.id === evEdit)?.day ?? "") : bulkDays.length === 1 ? bulkDays[0] : "";
+    if (!day) return setEvMsg("달력에서 날짜를 하나 선택해 주십시오.");
+    setEvMsg("");
+    const row = {
+      day,
+      title: evTitle.trim(),
+      start_time: evTime || null,
+      icon: evIcon,
+    };
+    const { error } = evEdit
+      ? await supabase.from("confirmed_events").update(row).eq("id", evEdit)
+      : await supabase.from("confirmed_events").insert({ ...row, sheet_id: id });
+    if (error) return setEvMsg(error.message);
+    resetEvForm();
+    await loadEvents();
+  }
+
+  function editEvent(e: Ev) {
+    setEvEdit(e.id);
+    setEvTitle(e.title);
+    setEvTime(evTimeText(e.start_time));
+    setEvIcon(e.icon);
+    setEvMsg("");
+  }
+
+  async function deleteEvent(e: Ev) {
+    if (!window.confirm("이 확정 일정을 삭제하시겠습니까?")) return;
+    const { error } = await supabase.from("confirmed_events").delete().eq("id", e.id);
+    if (error) return setEvMsg(error.message);
+    if (evEdit === e.id) resetEvForm();
+    await loadEvents();
+  }
+
   async function copyInvite() {
     if (!sheet) return;
     const link = `${window.location.origin}/join/${sheet.code}`;
@@ -892,7 +960,11 @@ export default function SheetPage() {
                     const isPicked = multiDays.includes(day);
 
                     // 마우스를 올리면 보이는 설명 (누가 불가능한지)
+                    const dayEvs = events.filter((e) => e.day === day);
                     const tip = [
+                      ...dayEvs.map(
+                        (e) => `[확정] ${[evTimeText(e.start_time), e.title].filter(Boolean).join(" ")}`.trim()
+                      ),
                       info.blocked ? "[종일 불가]" : "",
                       ...groups.map(
                         (g) => `${blockText(g.slot)}: ${g.detail.join(", ")}`
@@ -916,6 +988,14 @@ export default function SheetPage() {
                         }
                       >
                         <span className="day-num">{d}</span>
+                        {dayEvs.length > 0 && (
+                          <span className="cell-pins">
+                            {dayEvs.slice(0, 3).map((e) => (
+                              <i key={e.id} className={`evpin ev-${e.icon}`} />
+                            ))}
+                            {dayEvs.length > 3 && <b>+{dayEvs.length - 3}</b>}
+                          </span>
+                        )}
                       </button>
                     );
                   })}
@@ -1121,6 +1201,82 @@ export default function SheetPage() {
 
         {/* 메모: 시트 목록 순서대로, 내 칸만 수정 가능 */}
         <aside className="area-memo">
+          <section className="card ev-card">
+            <div className="flex items-center justify-between">
+              <h2 className="card-title">확정 일정</h2>
+              <span className="muted text-xs">{evMsg}</span>
+            </div>
+            <p className="muted mt-1 text-xs">
+              {evEdit
+                ? "수정할 내용을 입력한 뒤 저장해 주십시오."
+                : bulkDays.length === 1
+                  ? `선택한 날짜(${Number(bulkDays[0].slice(5, 7))}월 ${Number(bulkDays[0].slice(8))}일)에 확정 일정이 등록됩니다.`
+                  : "달력에서 날짜를 하나 선택하면 확정 일정을 등록할 수 있습니다."}
+            </p>
+            <div className="ev-icons mt-2">
+              {EV_ICONS.map((i) => (
+                <button
+                  key={i.k}
+                  type="button"
+                  title={i.label}
+                  className={evIcon === i.k ? "active" : ""}
+                  onClick={() => setEvIcon(i.k)}
+                >
+                  <i className={`evpin ev-${i.k}`} />
+                </button>
+              ))}
+            </div>
+            <div className="mt-2 flex gap-2">
+              <input
+                className="min-w-0 grow"
+                placeholder="제목 (선택 사항)"
+                maxLength={30}
+                value={evTitle}
+                onChange={(e) => setEvTitle(e.target.value)}
+              />
+              <input
+                type="time"
+                aria-label="시작 시간"
+                value={evTime}
+                onChange={(e) => setEvTime(e.target.value)}
+              />
+            </div>
+            <div className="mt-2 flex gap-2">
+              <button
+                className="btn-sm btn-primary"
+                disabled={!evEdit && bulkDays.length !== 1}
+                onClick={saveEvent}
+              >
+                {evEdit ? "저장" : "일정 확정"}
+              </button>
+              {evEdit && (
+                <button className="btn-sm" onClick={resetEvForm}>
+                  취소
+                </button>
+              )}
+            </div>
+            {events.filter((e) => e.day.startsWith(monthKey)).length > 0 && (
+              <ul className="ev-list mt-3">
+                {events
+                  .filter((e) => e.day.startsWith(monthKey))
+                  .map((e) => (
+                    <li key={e.id}>
+                      <i className={`evpin ev-${e.icon}`} />
+                      <span className="grow truncate text-sm">
+                        <b>{Number(e.day.slice(8))}일</b>{" "}
+                        {[evTimeText(e.start_time), e.title].filter(Boolean).join(" ")}
+                      </span>
+                      <button className="btn-sm" onClick={() => editEvent(e)}>
+                        수정
+                      </button>
+                      <button className="btn-sm btn-danger" onClick={() => deleteEvent(e)}>
+                        삭제
+                      </button>
+                    </li>
+                  ))}
+              </ul>
+            )}
+          </section>
           <section className="card">
             <div className="flex items-center justify-between">
               <h2 className="card-title">{month + 1}월 메모</h2>
