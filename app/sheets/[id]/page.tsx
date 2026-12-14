@@ -902,7 +902,7 @@ export default function SheetPage() {
 
           <div className="info-actions">
             <button className="btn-sm" onClick={copyInvite}>
-              {copied ? "복사됨!" : "초대 링크 복사"}
+              {copied ? "복사됨!" : "링크로 초대"}
             </button>
             <InvitePanel sheetId={id} />
             <ImportPanel sheetId={id} me={me} onDone={loadMonth} />
@@ -1097,13 +1097,13 @@ export default function SheetPage() {
               {bulkDays.length === 1 ? ` · ${bulkDays[0]}` : ""}
               {bulkDays.length > 1 ? ` · ${bulkDays.length}일 선택` : ""}
             </h2>
-            {bulkDays.length > 0 && (
-              <button
-                className={`btn-sm ${addMode ? "add-on" : ""}`}
-                onClick={() => setAddMode((v) => !v)}
-              >
-                {addMode ? "날짜 추가 끝내기" : "날짜 추가"}
+            {bulkDays.length > 0 && !addMode && (
+              <button className="btn-sm" onClick={() => setAddMode(true)}>
+                여러 날짜 선택
               </button>
+            )}
+            {bulkDays.length > 0 && addMode && (
+              <span className="muted text-xs">달력에서 날짜를 눌러 선택하거나 해제할 수 있습니다.</span>
             )}
           </div>
           {bulkDays.length === 0 && (
@@ -1170,15 +1170,6 @@ export default function SheetPage() {
                 </button>
                 <button className="btn-sm btn-danger" onClick={() => applyBulk(true)}>
                   일정 삭제
-                </button>
-                <button
-                  className="btn-sm"
-                  onClick={() => {
-                    clearSelection();
-                    setBulkMsg("");
-                  }}
-                >
-                  선택 해제
                 </button>
               </div>
               {bulkDays.length > 1 &&
