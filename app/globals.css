@@ -2074,7 +2074,7 @@ body[data-cud="1"] .cud-x {
 .ev-pushpin { --evimg: url(/icons/pushpin.png); }
 .ev-mappin { --evimg: url(/icons/mappin.png); }
 .evpin.ev-dog {
-  width: 24px;
+  width: 26px;
   background: url(/icons/dog.png) center / contain no-repeat;
   -webkit-mask: none;
   mask: none;
@@ -2083,8 +2083,23 @@ body[data-cud="1"] .evpin {
   background: #000;
 }
 body[data-cud="1"] .evpin.ev-dog {
-  -webkit-mask: url(/icons/dogmask.png) center / contain no-repeat;
-  mask: url(/icons/dogmask.png) center / contain no-repeat;
+  background: url(/icons/dogcud.png) center / contain no-repeat;
+}
+.ev-dogbig {
+  grid-row: 1;
+  align-self: start;
+  justify-self: center;
+  position: relative;
+  z-index: 4;
+  width: 160%;
+  aspect-ratio: 360 / 208;
+  transform: translateY(calc(-100% + 22px));
+  background: url(/icons/dog.png) center / contain no-repeat;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.25));
+}
+body[data-cud="1"] .ev-dogbig {
+  background-image: url(/icons/dogcud.png);
 }
 .cell-pins {
   position: absolute;

@@ -988,12 +988,17 @@ export default function SheetPage() {
                         }
                       >
                         <span className="day-num">{d}</span>
-                        {dayEvs.length > 0 && (
+                        {dayEvs.some((e) => e.icon !== "dog") && (
                           <span className="cell-pins">
-                            {dayEvs.slice(0, 3).map((e) => (
-                              <i key={e.id} className={`evpin ev-${e.icon}`} />
-                            ))}
-                            {dayEvs.length > 3 && <b>+{dayEvs.length - 3}</b>}
+                            {dayEvs
+                              .filter((e) => e.icon !== "dog")
+                              .slice(0, 3)
+                              .map((e) => (
+                                <i key={e.id} className={`evpin ev-${e.icon}`} />
+                              ))}
+                            {dayEvs.filter((e) => e.icon !== "dog").length > 3 && (
+                              <b>+{dayEvs.filter((e) => e.icon !== "dog").length - 3}</b>
+                            )}
                           </span>
                         )}
                       </button>
@@ -1002,6 +1007,11 @@ export default function SheetPage() {
                 </div>
 
                 <div className="week-bars">
+                  {week.map((d, c) =>
+                    d !== null && events.some((e) => e.day === ymd(year, month, d) && e.icon === "dog") ? (
+                      <div key={`dog${c}`} className="ev-dogbig" style={{ gridColumn: c + 1 }} />
+                    ) : null
+                  )}
                   {cud && cudMarks(week)}
                   {!cud && fullMarks(week)}
                   {!cud && pict && pictMarks(week)}
