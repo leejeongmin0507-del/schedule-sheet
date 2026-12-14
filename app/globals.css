@@ -2093,7 +2093,7 @@ body[data-cud="1"] .evpin.ev-dog {
   z-index: 4;
   width: 160%;
   aspect-ratio: 360 / 208;
-  transform: translateY(calc(-100% + 22px));
+  transform: translateY(calc(-100% + 56px));
   background: url(/icons/dog.png) center / contain no-repeat;
   pointer-events: none;
   filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.25));
