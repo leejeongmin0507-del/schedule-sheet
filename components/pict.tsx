@@ -86,46 +86,40 @@ export function pictRows(col: number, users: PUser[], multi: string, key: string
   return out;
 }
 
-export type FullRun = { col: number; span: number; colors: number[] };
+export type FullRun = { user: string; color: number; col: number; span: number };
 
 export function fullRuns(perCol: string[][], colorOf: (u: string) => number): FullRun[] {
-  const keyOf = (c: number) => perCol[c].map(colorOf).sort((x, y) => x - y).join(",");
+  const users = Array.from(new Set(perCol.flat()));
   const out: FullRun[] = [];
-  let c = 0;
-  while (c < perCol.length) {
-    if (perCol[c].length === 0) {
-      c++;
-      continue;
+  users.forEach((u) => {
+    let c = 0;
+    while (c < perCol.length) {
+      if (perCol[c].includes(u)) {
+        let e = c;
+        while (e + 1 < perCol.length && perCol[e + 1].includes(u)) e++;
+        out.push({ user: u, color: colorOf(u), col: c, span: e - c + 1 });
+        c = e + 1;
+      } else c++;
     }
-    let e = c;
-    while (e + 1 < perCol.length && perCol[e + 1].length > 0 && keyOf(e + 1) === keyOf(c)) e++;
-    out.push({ col: c, span: e - c + 1, colors: perCol[c].map(colorOf).sort((x, y) => x - y) });
-    c = e + 1;
-  }
+  });
+  out.sort((x, y) => x.col - y.col || y.span - x.span || x.color - y.color);
   return out;
 }
 
 export function fullRunNodes(runs: FullRun[], key: string) {
-  const mix = (n: number) =>
-    `color-mix(in srgb, rgb(var(--p${n})) calc(var(--fa) * 100%), var(--cell, var(--card)))`;
-  return runs.map((r) => (
-    <div
-      key={`${key}-${r.col}`}
-      className="fb"
-      style={
-        {
-          gridColumn: `${r.col + 1} / span ${r.span}`,
-          "--pn": `var(--p${r.colors[0]})`,
-          background:
-            r.colors.length === 1
-              ? undefined
-              : `repeating-linear-gradient(135deg, ${r.colors
-                  .map((n, i) => `${mix(n)} ${i * 10}px ${(i + 1) * 10}px`)
-                  .join(", ")})`,
-        } as React.CSSProperties
-      }
-    />
-  ));
+  const grid = (r: FullRun) => ({ gridColumn: `${r.col + 1} / span ${r.span}` }) as React.CSSProperties;
+  return [
+    ...runs.map((r) => (
+      <div key={`${key}-k-${r.user}-${r.col}`} className="fbk" style={grid(r)} />
+    )),
+    ...runs.map((r) => (
+      <div
+        key={`${key}-b-${r.user}-${r.col}`}
+        className="fb"
+        style={{ ...grid(r), backgroundColor: `rgb(var(--p${r.color}) / var(--fa))` }}
+      />
+    )),
+  ];
 }
 
 export function cudNodes(col: number, lanes: Lane[], n: number, blocked: boolean, key: string) {
