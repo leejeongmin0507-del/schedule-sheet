@@ -1441,6 +1441,51 @@ body[data-cud="1"] .cal.mini {
   }
 }
 
+
+.pcell .phead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.pstrip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+  width: 30px;
+  flex: none;
+}
+.pstrip i {
+  display: block;
+  height: 6px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+}
+.pchip-all {
+  font-weight: 800;
+}
+.pcell.filled:hover:not(:disabled) {
+  filter: brightness(0.97);
+}
+.p-colors {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 6px;
+}
+.p-colors button {
+  aspect-ratio: 1;
+  padding: 0;
+  min-height: 0;
+  border: 2px solid transparent;
+  border-radius: 999px;
+}
+.p-colors button.on,
+.p-colors button.on:hover:not(:disabled) {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 2px var(--card) inset;
+}
+
 /* ===== 로그인: 달력(슬레이트) 모양 ===== */
 .slate {
   position: relative;

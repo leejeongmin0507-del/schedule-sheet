@@ -9,7 +9,11 @@ import { SHEET_COLORS, SheetIcon, prefFrom } from "@/components/sheetIcons";
 type Slot = "dawn" | "day" | "night" | "allday";
 type MySheet = { id: string; name: string; icon: string; color: number };
 type Unav = { id: string; sheet_id: string; day: string; slot: Slot; memo: string | null };
-type PEvent = { id: string; day: string; slot: Slot; title: string };
+type PEvent = { id: string; day: string; slot: Slot; title: string; color_idx: number };
+type Item = { key: string; text: string; color: string; slots: Slot[]; personal: boolean };
+type EvGroup = { key: string; title: string; color: number; slots: Slot[]; ids: string[] };
+const PCOLORS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+const pcolor = (n: number) => `rgb(var(--p${n}))`;
 
 const SLOTS: { key: Slot; label: string }[] = [
   { key: "dawn", label: "새벽" },
@@ -49,7 +53,10 @@ export default function PersonalPage() {
   const [showPersonal, setShowPersonal] = useState(true);
   const [hidden, setHidden] = useState<string[]>([]);
   const [viewLoaded, setViewLoaded] = useState(false);
-  const [selectedDay, setSelectedDay] = useState<string | null>(null);
+  const [selDays, setSelDays] = useState<string[]>([]);
+  const [multi, setMulti] = useState(false);
+  const [color, setColor] = useState(1);
+  const [editKey, setEditKey] = useState<string | null>(null);
 
   const [title, setTitle] = useState("");
   const [slots, setSlots] = useState<Slot[]>([]);
@@ -115,7 +122,7 @@ export default function PersonalPage() {
         .lt("day", next),
       supabase
         .from("personal_events")
-        .select("id, day, slot, title")
+        .select("id, day, slot, title, color_idx")
         .eq("user_id", me)
         .gte("day", start)
         .lt("day", next)
@@ -145,18 +152,20 @@ export default function PersonalPage() {
   while (cells.length % 7 !== 0) cells.push(null);
 
   function itemsOf(day: string) {
-    const out: { key: string; text: string; color: string; personal: boolean }[] = [];
+    const out: Item[] = [];
     if (showPersonal) {
+      const g: Record<string, Item> = {};
       events
         .filter((e) => e.day === day)
-        .forEach((e) =>
-          out.push({
-            key: `p${e.id}`,
-            text: `${slotLabel(e.slot)} ${e.title}`,
-            color: "var(--accent)",
-            personal: true,
-          })
-        );
+        .forEach((e) => {
+          const k = `${e.title}|${e.color_idx}`;
+          if (!g[k]) {
+            g[k] = { key: `p${k}`, text: e.title, color: pcolor(e.color_idx || 1), slots: [], personal: true };
+            out.push(g[k]);
+          }
+          g[k].slots.push(e.slot);
+        });
+      out.forEach((it) => (it.text = `${slotsText(it.slots) === "종일" ? "" : slotsText(it.slots) + " "}${it.text}`));
     }
     const bySheet: Record<string, Slot[]> = {};
     unav
@@ -167,17 +176,43 @@ export default function PersonalPage() {
         key: `s${sid}`,
         text: `${sheetById[sid].name} ${slotsText(sl)}`,
         color: SHEET_COLORS[sheetById[sid].color] ?? SHEET_COLORS[0],
+        slots: sl,
         personal: false,
       })
     );
     return out;
   }
 
+  function covers(it: Item, s: Slot) {
+    return it.slots.includes(s) || it.slots.includes("allday");
+  }
+
+  function pickDay(day: string) {
+    setMsg("");
+    setExportId(null);
+    if (multi) {
+      setEditKey(null);
+      setSelDays((cur) => (cur.includes(day) ? cur.filter((x) => x !== day) : [...cur, day]));
+    } else {
+      setSelDays([day]);
+      setEditKey(null);
+    }
+  }
+
+  function resetForm() {
+    setTitle("");
+    setSlots([]);
+    setAddSheets([]);
+    setEditKey(null);
+  }
+
   function moveMonth(delta: number) {
     const d = new Date(year, month + delta, 1);
     setYear(d.getFullYear());
     setMonth(d.getMonth());
-    setSelectedDay(null);
+    setSelDays([]);
+    setMulti(false);
+    resetForm();
     setExportId(null);
   }
 
@@ -238,64 +273,99 @@ export default function PersonalPage() {
   }
 
   async function addEvent() {
-    if (!selectedDay || busy) return;
+    if (selDays.length === 0 || busy) return;
     const t = title.trim();
     if (!t) return setMsg("일정 이름을 입력해 주십시오.");
     if (slots.length === 0) return setMsg("시간대를 선택해 주십시오.");
     setBusy(true);
     setMsg("");
     try {
-      const rows = Array.from(new Set(slots)).map((slot) => ({
-        user_id: me,
-        day: selectedDay,
-        slot,
-        title: t,
-      }));
+      const rows = selDays.flatMap((day) =>
+        Array.from(new Set(slots)).map((slot) => ({
+          user_id: me,
+          day,
+          slot,
+          title: t,
+          color_idx: color,
+        }))
+      );
       const ins = await supabase.from("personal_events").insert(rows);
       if (ins.error) return setMsg(ins.error.message);
+      if (editKey) {
+        const old = dayGroups.find((g) => g.key === editKey);
+        if (old) {
+          const del = await supabase.from("personal_events").delete().in("id", old.ids);
+          if (del.error) return setMsg(del.error.message);
+        }
+      }
+      let done = editKey ? "수정되었습니다." : "저장되었습니다.";
       if (addSheets.length > 0) {
         const err = await pushToSheets(
           rows.map((r) => ({ day: r.day, slot: r.slot, title: r.title })),
           addSheets
         );
         if (err) return setMsg(err);
+        done = `${done} ${addSheets.length}개 시트에도 반영되었습니다.`;
       }
-      setTitle("");
-      setSlots([]);
-      setAddSheets([]);
-      setMsg(
-        addSheets.length > 0
-          ? `저장하고 ${addSheets.length}개 시트에 반영했습니다.`
-          : "저장했습니다."
-      );
+      resetForm();
+      setMsg(done);
       loadMonth();
     } finally {
       setBusy(false);
     }
   }
 
-  async function removeEvent(id: string) {
-    const { error } = await supabase.from("personal_events").delete().eq("id", id);
+  async function removeGroup(g: EvGroup) {
+    const { error } = await supabase.from("personal_events").delete().in("id", g.ids);
     if (error) return setMsg(error.message);
-    setMsg("삭제했습니다. 시트에 이미 반영한 일정은 그대로 남습니다.");
+    if (editKey === g.key) resetForm();
+    setMsg("삭제되었습니다. 시트에 이미 반영된 일정은 그대로 남습니다.");
     loadMonth();
   }
 
-  async function exportEvent(e: PEvent) {
+  async function exportGroup(g: EvGroup) {
     if (exportSheets.length === 0) return setMsg("반영할 시트를 선택해 주십시오.");
     setBusy(true);
     setMsg("");
-    const err = await pushToSheets([{ day: e.day, slot: e.slot, title: e.title }], exportSheets);
+    const err = await pushToSheets(
+      g.slots.map((slot) => ({ day: oneDay as string, slot, title: g.title })),
+      exportSheets
+    );
     setBusy(false);
     if (err) return setMsg(err);
-    setMsg(`${exportSheets.length}개 시트에 반영했습니다.`);
+    setMsg(`${exportSheets.length}개 시트에 반영되었습니다.`);
     setExportId(null);
     setExportSheets([]);
     loadMonth();
   }
 
-  const dayEvents = events.filter((e) => e.day === selectedDay);
-  const dayUnav = unav.filter((x) => x.day === selectedDay && sheetById[x.sheet_id]);
+  function startEdit(g: EvGroup) {
+    setEditKey(g.key);
+    setTitle(g.title);
+    setSlots(g.slots);
+    setColor(g.color);
+    setAddSheets([]);
+    setExportId(null);
+    setMsg("");
+  }
+
+  const oneDay = selDays.length === 1 ? selDays[0] : null;
+  const dayGroups: EvGroup[] = [];
+  if (oneDay) {
+    events
+      .filter((e) => e.day === oneDay)
+      .forEach((e) => {
+        const key = `${e.title}|${e.color_idx}`;
+        let g = dayGroups.find((x) => x.key === key);
+        if (!g) {
+          g = { key, title: e.title, color: e.color_idx || 1, slots: [], ids: [] };
+          dayGroups.push(g);
+        }
+        g.slots.push(e.slot);
+        g.ids.push(e.id);
+      });
+  }
+  const dayUnav = unav.filter((x) => x.day === oneDay && sheetById[x.sheet_id]);
   const daySheetIds = Array.from(new Set(dayUnav.map((x) => x.sheet_id)));
 
   const sheetChecks = (value: string[], set: (v: string[]) => void) => (
@@ -342,32 +412,44 @@ export default function PersonalPage() {
               if (d === null) return <div key={`e${i}`} />;
               const day = ymd(year, month, d);
               const items = itemsOf(day);
+              const fill = items.find((it) => it.slots.includes("allday") || (["dawn", "day", "night"] as Slot[]).every((x) => it.slots.includes(x)));
               return (
                 <button
                   key={day}
-                  className={`pcell ${day === selectedDay ? "selected" : ""}`}
-                  onClick={() => {
-                    setSelectedDay(day);
-                    setMsg("");
-                    setExportId(null);
-                  }}
+                  className={`pcell ${selDays.includes(day) ? "selected" : ""} ${fill ? "filled" : ""}`}
+                  style={
+                    fill
+                      ? { background: `color-mix(in srgb, ${fill.color} 32%, var(--cell, var(--card)))` }
+                      : undefined
+                  }
+                  onClick={() => pickDay(day)}
                 >
-                  <span className="day-num">{d}</span>
-                  {items.slice(0, 3).map((it) => (
-                    <span
-                      key={it.key}
-                      className="pchip"
-                      style={{
-                        background: it.personal
-                          ? "var(--accent)"
-                          : `color-mix(in srgb, ${it.color} 22%, var(--card))`,
-                        color: it.personal ? "var(--accent-ink)" : "var(--ink)",
-                        borderLeft: it.personal ? "none" : `3px solid ${it.color}`,
-                      }}
-                    >
-                      {it.text}
-                    </span>
-                  ))}
+                  <span className="phead">
+                    <span className="day-num">{d}</span>
+                    {items.length > 0 && (
+                      <span className="pstrip">
+                        {(["dawn", "day", "night"] as Slot[]).map((sl) => {
+                          const it = items.find((x) => covers(x, sl));
+                          return <i key={sl} style={it ? { background: it.color } : undefined} />;
+                        })}
+                      </span>
+                    )}
+                  </span>
+                  {items.slice(0, 3).map((it) => {
+                    const all = it.slots.includes("allday");
+                    return (
+                      <span
+                        key={it.key}
+                        className={`pchip ${all ? "pchip-all" : ""}`}
+                        style={{
+                          background: `color-mix(in srgb, ${it.color} ${all ? 55 : 24}%, var(--card))`,
+                          borderLeft: `3px solid ${it.color}`,
+                        }}
+                      >
+                        {it.text}
+                      </span>
+                    );
+                  })}
                   {items.length > 3 && <span className="pmore">+{items.length - 3}</span>}
                 </button>
               );
@@ -428,16 +510,35 @@ export default function PersonalPage() {
           </section>
 
           <section className="card">
-            <h2 className="card-title">{selectedDay ?? "일정 입력"}</h2>
-            {!selectedDay && (
-              <p className="muted mt-1 text-sm">
-                달력에서 날짜를 누르면 개인 일정을 입력하고 원하는 시트에 반영할 수
-                있습니다.
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="card-title">
+                {selDays.length === 0 ? "일정 입력" : selDays.length === 1 ? selDays[0] : `${selDays.length}일 선택됨`}
+              </h2>
+              {!multi && (
+                <button
+                  className="btn-sm"
+                  onClick={() => {
+                    setMulti(true);
+                    setEditKey(null);
+                  }}
+                >
+                  여러 날짜 선택
+                </button>
+              )}
+            </div>
+            {multi && (
+              <p className="muted mt-1 text-xs">
+                달력에서 날짜를 눌러 선택하거나 해제할 수 있습니다.
               </p>
             )}
-            {selectedDay && (
+            {selDays.length === 0 && (
+              <p className="muted mt-1 text-sm">
+                달력에서 날짜를 누르면 개인 일정을 입력하고 원하는 시트에 반영할 수 있습니다.
+              </p>
+            )}
+            {selDays.length > 0 && (
               <div className="mt-2">
-                {daySheetIds.length > 0 && (
+                {oneDay && daySheetIds.length > 0 && (
                   <ul className="p-list">
                     {daySheetIds.map((sid) => (
                       <li key={sid}>
@@ -450,35 +551,38 @@ export default function PersonalPage() {
                     ))}
                   </ul>
                 )}
-                {dayEvents.length > 0 && (
+                {oneDay && dayGroups.length > 0 && (
                   <ul className="p-list mt-2">
-                    {dayEvents.map((e) => (
-                      <li key={e.id} className="p-ev">
+                    {dayGroups.map((g) => (
+                      <li key={g.key} className="p-ev">
                         <div className="p-ev-row">
-                          <span className="p-dot" style={{ background: "var(--accent)" }} />
-                          <b>{e.title}</b>
-                          <span className="muted">{slotLabel(e.slot)}</span>
+                          <span className="p-dot" style={{ background: pcolor(g.color) }} />
+                          <b>{g.title}</b>
+                          <span className="muted">{slotsText(g.slots)}</span>
                           <span className="grow" />
+                          <button className="btn-sm" onClick={() => startEdit(g)}>
+                            수정
+                          </button>
                           <button
                             className="btn-sm"
                             onClick={() => {
-                              setExportId(exportId === e.id ? null : e.id);
+                              setExportId(exportId === g.key ? null : g.key);
                               setExportSheets([]);
                             }}
                           >
                             시트에 반영
                           </button>
-                          <button className="btn-sm btn-danger" onClick={() => removeEvent(e.id)}>
+                          <button className="btn-sm btn-danger" onClick={() => removeGroup(g)}>
                             삭제
                           </button>
                         </div>
-                        {exportId === e.id && (
+                        {exportId === g.key && (
                           <div className="p-export">
                             {sheetChecks(exportSheets, setExportSheets)}
                             <button
                               className="btn-primary mt-2"
                               disabled={busy}
-                              onClick={() => exportEvent(e)}
+                              onClick={() => exportGroup(g)}
                             >
                               선택한 시트에 반영
                             </button>
@@ -489,7 +593,10 @@ export default function PersonalPage() {
                   </ul>
                 )}
 
-                <p className="mt-4 text-sm font-bold">새 개인 일정</p>
+                <p className="mt-4 text-sm font-bold">{editKey ? "일정 수정" : "새 개인 일정"}</p>
+                {selDays.length > 1 && (
+                  <p className="muted text-xs">선택한 {selDays.length}일에 같은 일정이 저장됩니다.</p>
+                )}
                 <input
                   className="mt-2 w-full"
                   placeholder="(예: 아르바이트)"
@@ -508,12 +615,41 @@ export default function PersonalPage() {
                     </button>
                   ))}
                 </div>
+                <p className="mt-3 text-sm font-bold">색</p>
+                <div className="p-colors">
+                  {PCOLORS.map((n) => (
+                    <button
+                      key={n}
+                      type="button"
+                      aria-label={`색 ${n}`}
+                      className={color === n ? "on" : ""}
+                      style={{ background: pcolor(n) }}
+                      onClick={() => setColor(n)}
+                    />
+                  ))}
+                </div>
                 <p className="mt-3 text-sm font-bold">바로 반영할 시트 (선택)</p>
                 <div className="mt-1">{sheetChecks(addSheets, setAddSheets)}</div>
                 <div className="mt-3 flex items-center gap-3">
                   <button className="btn-primary" disabled={busy} onClick={addEvent}>
-                    저장
+                    {editKey ? "수정 저장" : "저장"}
                   </button>
+                  {editKey && (
+                    <button className="btn-sm" onClick={resetForm}>
+                      수정 취소
+                    </button>
+                  )}
+                  {multi && (
+                    <button
+                      className="btn-sm"
+                      onClick={() => {
+                        setMulti(false);
+                        setSelDays((c) => c.slice(-1));
+                      }}
+                    >
+                      여러 날짜 선택 끝내기
+                    </button>
+                  )}
                 </div>
               </div>
             )}
