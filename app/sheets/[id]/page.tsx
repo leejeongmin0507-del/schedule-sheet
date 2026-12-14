@@ -172,6 +172,25 @@ export default function SheetPage() {
     setSheet({ ...sheet, name: newName });
   }
 
+  async function renameMe() {
+    const cur = members.find((m) => m.user_id === me)?.nickname ?? "";
+    const input = window.prompt("새 닉네임을 입력하십시오 (최대 10자)", cur);
+    if (input === null) return;
+    const nick = input.trim();
+    if (!nick || nick === cur) return;
+    if (nick.length > 10) return setPageMsg("닉네임은 10자 이하로 입력해 주십시오.");
+    setPageMsg("");
+    const { error } = await supabase.rpc("rename_member", { p_sheet: id, p_nickname: nick });
+    if (error) {
+      return setPageMsg(
+        error.message.includes("duplicate_nick")
+          ? "이미 이 시트에서 사용 중인 닉네임입니다."
+          : error.message
+      );
+    }
+    setMembers((list) => list.map((m) => (m.user_id === me ? { ...m, nickname: nick } : m)));
+  }
+
   async function changeIcon(p: SheetPref) {
     if (!sheet) return;
     setSheet({ ...sheet, icon: p.icon, color: p.color });
@@ -796,6 +815,11 @@ export default function SheetPage() {
                     <span className="muted ml-1 text-xs">(방장)</span>
                   )}
                 </span>
+                {m.user_id === me && (
+                  <button onClick={renameMe} className="btn-sm">
+                    닉네임 변경
+                  </button>
+                )}
                 {isOwner && m.user_id !== me && (
                   <button
                     onClick={() => kickMember(m.user_id, m.nickname)}

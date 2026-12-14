@@ -81,7 +81,7 @@ export default function JoinPage() {
         <form onSubmit={join} className="mt-4 flex flex-col gap-2">
           <input
             className="w-full"
-            placeholder="내 닉네임 (입장 후 변경 불가)"
+            placeholder="내 닉네임 (시트 안에서 변경 가능)"
             value={nick}
             onChange={(e) => setNick(e.target.value)}
             required
