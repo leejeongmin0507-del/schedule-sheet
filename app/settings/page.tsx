@@ -79,7 +79,7 @@ function ThemePreview({ prefs }: { prefs: Prefs }) {
     <div className="preview">
       <div className="set-prev-wrap">
         <p className="prev-cap">미리보기</p>
-        <div className="seg">
+        <div className="seg seg-wide">
           <button className={!narrow ? "active" : ""} onClick={() => setNarrow(false)}>
             넓은 화면
           </button>
@@ -116,6 +116,7 @@ function ThemePreview({ prefs }: { prefs: Prefs }) {
                   c,
                   part.map((x) => ({
                     id: String(x.u),
+                    idx: x.u,
                     lanes: x.lanes,
                     color: `rgb(var(--p${x.u}))`,
                   })),
@@ -174,12 +175,6 @@ function ThemePreview({ prefs }: { prefs: Prefs }) {
           );
         })}
       </div>
-      <ul className="muted mt-2 list-disc pl-5 text-xs">
-        <li>1~4일: 같은 사람의 연속된 종일 불가는 이음새 없이 이어지고, 3일처럼 겹치면 위아래로 나뉩니다.</li>
-        <li>5일: 두 사람이 새벽·낮·밤을 나눠 불가능한 날입니다.</li>
-        <li>6일: 같은 시간대에 3명이 겹친 날입니다.</li>
-        <li>9~11일: 종일 불가가 이어지다가 겹치는 구간입니다. 13일은 선택된 날입니다.</li>
-      </ul>
     </div>
   );
 }
@@ -394,8 +389,8 @@ export default function SettingsPage() {
             <p className="muted mt-1 text-xs">
               {msg.invite ||
                 (profile.allow_invites
-                  ? "같은 시트 이용자가 다른 시트에서 나를 초대할 수 있습니다."
-                  : "다른 시트에서 초대를 받지 않고, 초대 목록에 내가 뜨지 않습니다.")}
+                  ? "같은 시트 이용자로부터 다른 시트에 초대 받을 수 있습니다."
+                  : "다른 시트의 초대 목록에 표시되지 않으며, 초대를 받을 수 없습니다.")}
             </p>
           </div>
 
@@ -421,8 +416,8 @@ export default function SettingsPage() {
             </div>
             <p className="muted mt-1 text-xs">
               {profile.prefs.cud
-                ? "고대비 화면과 색각 특성에 관계없이 구분되는 색이 사용됩니다. 테마와 블록 색은 이 모드에서 변경되지 않습니다."
-                : "색각 특성과 관계없이 구분되도록 고대비 화면과 권장 색이 적용됩니다."}
+                ? "전색맹 사용자를 고려한 고대비 모드가 적용되었습니다. 꾸밈 요소 변경이 불가합니다."
+                : "전색맹 사용자를 고려한 고대비 모드입니다."}
             </p>
           </div>
           <div className="ctl">
@@ -527,8 +522,8 @@ export default function SettingsPage() {
             </div>
             <p className="muted mt-1 text-xs">
               {profile.prefs.marks === "pict"
-                ? "새벽, 낮, 밤 불가가 작은 그림으로 표시됩니다. 둘 이상이 겹치면 가장 진한 색으로 표시됩니다."
-                : "새벽, 낮, 밤 불가가 색 막대로 표시됩니다."}
+                ? "특정 시간대 표시가 아이콘으로 표시됩니다."
+                : "특정 시간대 표시가 색 막대로 표시됩니다."}
             </p>
           </div>
           <div className="ctl">
@@ -551,7 +546,7 @@ export default function SettingsPage() {
             </div>
           </div>
           <p className="muted mt-2 text-xs">
-            {msg.look || "누르면 바로 적용됩니다. 테마와 색은 내 화면에만 적용됩니다."}
+            {msg.look || "현재 적용된 화면입니다."}
           </p>
           <ThemePreview prefs={profile.prefs} />
         </section>

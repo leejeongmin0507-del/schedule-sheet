@@ -101,9 +101,10 @@ export default function ImportPanel({
 
     const have = new Set((mine ?? []).map((r) => r.day));
     const toAdd = rows.filter((r) => !have.has(r.day));
-    const skipped = new Set(
-      rows.filter((r) => have.has(r.day)).map((r) => r.day)
-    ).size;
+    const skippedDays = Array.from(
+      new Set(rows.filter((r) => have.has(r.day)).map((r) => String(r.day)))
+    ).sort();
+    const skipped = skippedDays.length;
 
     if (toAdd.length > 0) {
       const { error } = await supabase.from("unavailable").insert(
@@ -158,17 +159,19 @@ export default function ImportPanel({
       notesAdded = addNotes.length;
     }
 
-    const parts = [`불가 일정 ${toAdd.length}건`];
-    if (withNotes) parts.push(`월 메모 ${notesAdded}개`);
+    const parts = [`등록된 일정 ${toAdd.length}건`];
+    if (withNotes) parts.push(`월간 메모 ${notesAdded}개`);
     const skipText = [
-      skipped > 0 ? `이미 입력한 ${skipped}일` : "",
-      notesSkipped > 0 ? `이미 쓴 ${notesSkipped}개 달 메모` : "",
+      skipped > 0
+        ? `건너뛴 날짜 ${skippedDays.slice(0, 5).join(", ")}${skipped > 5 ? ` 외 ${skipped - 5}일` : ""}`
+        : "",
+      notesSkipped > 0 ? `건너뛴 월간 메모 ${notesSkipped}개` : "",
     ]
       .filter(Boolean)
       .join(", ");
     setMsg(
-      `${parts.join(", ")}을 가져왔습니다.` +
-        (skipText ? ` (${skipText}은 건너뛰었습니다)` : "")
+      `${parts.join(", ")}${withNotes ? "를" : "을"} 가져왔습니다.` +
+        (skipText ? ` (${skipText})` : "")
     );
     setBusy(false);
     onDone();
@@ -224,7 +227,7 @@ export default function ImportPanel({
                   checked={futureOnly}
                   onChange={(e) => setFutureOnly(e.target.checked)}
                 />
-                오늘 이후 날짜와 이번 달 이후 메모만 가져오기
+                오늘 이후 일정만 가져오기
               </label>
               <label className="mt-2 flex items-center gap-2 text-sm">
                 <input
@@ -232,12 +235,12 @@ export default function ImportPanel({
                   checked={withNotes}
                   onChange={(e) => setWithNotes(e.target.checked)}
                 />
-                내 월 메모도 같이 가져오기
+                월간 메모 포함하기
               </label>
 
               <p className="mt-3 text-sm text-gray-500">
-                가져올 수 있는 내 불가 일정: {rows.length}건 ({dayCount}일)
-                {withNotes && ` · 내 월 메모: ${noteRows.length}개`}
+                불러올 일정 {rows.length}건 ({dayCount}일)
+                {withNotes && ` · 월간 메모 ${noteRows.length}건`}
               </p>
 
               <div className="mt-3 flex items-center gap-3">
@@ -251,9 +254,7 @@ export default function ImportPanel({
                 <span className="text-sm text-gray-500">{msg}</span>
               </div>
               <p className="mt-2 text-xs text-gray-400">
-                이미 입력해 둔 날짜와 이미 쓴 달의 메모는 건너뛰며, 원본 시트는
-                그대로 남습니다. 가져온 내 월 메모는 이 시트 참여자 모두에게
-                보입니다.
+                이미 입력된 날짜, 작성된 월간 메모는 건너뜁니다.
               </p>
             </>
           )}

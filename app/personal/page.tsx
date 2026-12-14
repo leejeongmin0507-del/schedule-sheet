@@ -492,7 +492,7 @@ export default function PersonalPage() {
                 <p className="mt-4 text-sm font-bold">새 개인 일정</p>
                 <input
                   className="mt-2 w-full"
-                  placeholder="일정 이름 (예: 아르바이트)"
+                  placeholder="(예: 아르바이트)"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   maxLength={100}

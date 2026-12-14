@@ -11,7 +11,6 @@ import { createPortal } from "react-dom";
 import { usePrefs } from "@/lib/profile";
 import {
   LANES,
-  PICT_IMG,
   cudColor,
   cudNodes,
   fullRunNodes,
@@ -444,6 +443,7 @@ export default function SheetPage() {
         .filter((u) => !info.perUser[u].full && info.perUser[u].lanes.length > 0)
         .map((u) => ({
           id: u,
+          idx: colorOf[u] ?? 1,
           lanes: info.perUser[u].lanes,
           color: `rgb(var(--p${colorOf[u] ?? 1}))`,
         }));
@@ -592,7 +592,9 @@ export default function SheetPage() {
       return setBulkMsg("달력에서 날짜를 선택해 주십시오.");
     if (
       remove &&
-      !window.confirm(`선택한 ${bulkDays.length}일에 입력한 내 일정을 모두 삭제하시겠습니까?`)
+      !window.confirm(bulkDays.length === 1
+          ? `선택한 날짜(${Number(bulkDays[0].slice(8))}일)의 일정을 모두 삭제하시겠습니까?`
+          : `선택한 날짜(${bulkDays.length}일)의 일정을 모두 삭제하시겠습니까?`)
     )
       return;
     savingRef.current = true;
@@ -648,7 +650,7 @@ export default function SheetPage() {
   async function resetMine() {
     if (!sheet) return;
     const ok = window.confirm(
-      `"${sheet.name}" 시트에 입력한 내 불가 일정을 모두 초기화하시겠습니까?\n\n입력한 불가 날짜와 메모가 모두 삭제됩니다.`
+      `[${sheet.name}] 시트에 입력한 일정과 메모를 모두 초기화하시겠습니까?`
     );
     if (!ok) return;
     setPageMsg("");
@@ -708,7 +710,7 @@ export default function SheetPage() {
         : "혼자 남은 시트이므로 나가면 시트가 삭제됩니다.\n"
       : "";
     const ok = window.confirm(
-      `"${sheet.name}" 시트에서 나가시겠습니까?\n\n${extra}내가 입력한 불가 날짜와 메모는 모두 삭제됩니다.`
+      `[${sheet.name}] 시트에서 나가시겠습니까?\n\n${extra}퇴장 시 등록된 일정과 메모가 모두 삭제됩니다.`
     );
     if (!ok) return;
     setPageMsg("");
@@ -968,16 +970,6 @@ export default function SheetPage() {
                 <i className="gap" />
                 <i className="sq" style={{ background: cudColor(2) }} />
                 2명 이상
-                <i className="gap" />
-                {(["dawn", "day", "night"] as Lane[]).map((l) => (
-                  <span key={l} className="inline-flex items-center gap-1">
-                    <i
-                      className="pg orig"
-                      style={{ "--pimg": `url(${PICT_IMG[l]})` } as React.CSSProperties}
-                    />
-                    {l === "dawn" ? "새벽" : l === "day" ? "낮" : "밤"}
-                  </span>
-                ))}
               </span>,
               navSlot
             )}
@@ -1002,7 +994,7 @@ export default function SheetPage() {
           </div>
           {bulkDays.length === 0 && (
             <p className="muted mt-1 text-sm">
-              {bulkMsg || "날짜가 선택되면 이곳에 입력 칸이 표시됩니다."}
+              {bulkMsg || "달력에서 날짜 우선 선택."}
             </p>
           )}
           {bulkDays.length > 0 && (
@@ -1024,7 +1016,7 @@ export default function SheetPage() {
                 </ul>
               )}
 
-              <p className="mt-4 text-sm font-bold">내가 불가능한 시간</p>
+              <p className="mt-4 text-sm font-bold">불가능한 시간을 체크</p>
               {bulkDays.length > 1 && (
                 <p className="muted mt-1 text-xs">
                   일부 날짜에만 있는 시간대는 점선으로 표시되며, 누르면 모두 선택됩니다.
@@ -1051,8 +1043,8 @@ export default function SheetPage() {
                 className="mt-3 w-full"
                 placeholder={
                   bulkDays.length > 1
-                    ? "불가 사유 메모 (입력하면 선택한 날짜에 모두 적용)"
-                    : "불가 사유 메모 (선택 사항)"
+                    ? "사유 메모 (입력하면 선택한 날짜에 모두 적용)"
+                    : "사유 메모 (선택 사항)"
                 }
                 value={bulkMemo}
                 onChange={(e) => setBulkMemo(e.target.value)}

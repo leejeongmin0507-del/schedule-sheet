@@ -11,7 +11,7 @@ export const PICT_IMG: Record<Lane, string> = {
 };
 export const PICT_LABEL: Record<Lane, string> = { dawn: "새벽", day: "낮", night: "밤" };
 
-export type PUser = { id: string; lanes: Lane[]; color: string };
+export type PUser = { id: string; lanes: Lane[]; color: string; idx: number };
 
 export function cudColor(n: number) {
   return n >= 2 ? "rgb(0 65 255)" : "rgb(53 161 107)";
@@ -19,17 +19,14 @@ export function cudColor(n: number) {
 
 function assignCols(users: PUser[]): Record<string, number> {
   const out: Record<string, number> = {};
-  if (users.length <= 3) {
-    users.forEach((u, i) => (out[u.id] = i));
-    return out;
-  }
-  users.forEach((u, i) => {
+  const sorted = [...users].sort((x, y) => x.idx - y.idx);
+  sorted.forEach((u, i) => {
     const used = new Set<number>();
-    users.slice(0, i).forEach((o) => {
+    sorted.slice(0, i).forEach((o) => {
       if (o.lanes.some((l) => u.lanes.includes(l))) used.add(out[o.id]);
     });
-    let c = 0;
-    while (used.has(c) && c < 2) c++;
+    let c = (u.idx - 1 + 3000) % 3;
+    for (let t = 0; t < 3 && used.has(c); t++) c = (c + 1) % 3;
     out[u.id] = c;
   });
   return out;
@@ -89,54 +86,42 @@ export function pictRows(col: number, users: PUser[], multi: string, key: string
   return out;
 }
 
-export type FullRun = { user: string; color: number; col: number; span: number; lane: number; lanes: number };
+export type FullRun = { col: number; span: number; colors: number[] };
 
 export function fullRuns(perCol: string[][], colorOf: (u: string) => number): FullRun[] {
-  const users = Array.from(new Set(perCol.flat()));
-  const base: { user: string; color: number; col: number; span: number }[] = [];
-  users.forEach((u) => {
-    let c = 0;
-    while (c < perCol.length) {
-      if (perCol[c].includes(u)) {
-        let e = c;
-        while (e + 1 < perCol.length && perCol[e + 1].includes(u)) e++;
-        base.push({ user: u, color: colorOf(u), col: c, span: e - c + 1 });
-        c = e + 1;
-      } else c++;
+  const keyOf = (c: number) => perCol[c].map(colorOf).sort((x, y) => x - y).join(",");
+  const out: FullRun[] = [];
+  let c = 0;
+  while (c < perCol.length) {
+    if (perCol[c].length === 0) {
+      c++;
+      continue;
     }
-  });
-  base.sort((a, b) => a.col - b.col || b.span - a.span || a.color - b.color);
-  const laneEnd: number[] = [];
-  const placed = base.map((r) => {
-    let l = 0;
-    while (laneEnd[l] !== undefined && laneEnd[l] >= r.col) l++;
-    laneEnd[l] = r.col + r.span - 1;
-    return { ...r, lane: l, lanes: 0 };
-  });
-  const total = laneEnd.length;
-  placed.forEach((r) => {
-    const alone = !placed.some(
-      (o) => o !== r && o.col <= r.col + r.span - 1 && r.col <= o.col + o.span - 1
-    );
-    if (alone) {
-      r.lane = 0;
-      r.lanes = 1;
-    } else r.lanes = total;
-  });
-  return placed;
+    let e = c;
+    while (e + 1 < perCol.length && perCol[e + 1].length > 0 && keyOf(e + 1) === keyOf(c)) e++;
+    out.push({ col: c, span: e - c + 1, colors: perCol[c].map(colorOf).sort((x, y) => x - y) });
+    c = e + 1;
+  }
+  return out;
 }
 
 export function fullRunNodes(runs: FullRun[], key: string) {
+  const mix = (n: number) =>
+    `color-mix(in srgb, rgb(var(--p${n})) calc(var(--fa) * 100%), var(--cell, var(--card)))`;
   return runs.map((r) => (
     <div
-      key={`${key}-${r.user}-${r.col}`}
+      key={`${key}-${r.col}`}
       className="fb"
       style={
         {
           gridColumn: `${r.col + 1} / span ${r.span}`,
-          "--pn": `var(--p${r.color})`,
-          top: r.lanes === 1 ? 0 : `calc(${r.lane} * 100% / ${r.lanes} + 1px)`,
-          height: r.lanes === 1 ? "100%" : `calc(100% / ${r.lanes} - 2px)`,
+          "--pn": `var(--p${r.colors[0]})`,
+          background:
+            r.colors.length === 1
+              ? undefined
+              : `repeating-linear-gradient(135deg, ${r.colors
+                  .map((n, i) => `${mix(n)} ${i * 10}px ${(i + 1) * 10}px`)
+                  .join(", ")})`,
         } as React.CSSProperties
       }
     />
@@ -171,19 +156,10 @@ export function cudNodes(col: number, lanes: Lane[], n: number, blocked: boolean
         className={`pict-cud ${blocked ? "onfill" : ""} ${n > 0 && !blocked ? "hasx" : ""}`}
         style={{ gridColumn: col + 1 }}
       >
-        {lanes.map((l, k) => (
-          <i
-            key={l}
-            className="pg orig"
-            title={`${PICT_LABEL[l]} 불가`}
-            style={
-              {
-                "--pimg": `url(${PICT_IMG[l]})`,
-                "--k": k,
-                "--m": lanes.length,
-              } as React.CSSProperties
-            }
-          />
+        {lanes.map((l) => (
+          <span key={l} className="cud-t" title={`${PICT_LABEL[l]} 불가`}>
+            {PICT_LABEL[l]}
+          </span>
         ))}
       </div>
     );

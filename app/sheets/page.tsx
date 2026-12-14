@@ -586,7 +586,7 @@ export default function SheetsPage() {
               </select>
               <input
                 className="w-full"
-                placeholder="내 닉네임 (한 번 정하면 변경할 수 없습니다)"
+                placeholder="내 닉네임 (입장 후 변경 불가)"
                 value={nick1}
                 onChange={(e) => setNick1(e.target.value)}
                 required
@@ -610,7 +610,7 @@ export default function SheetsPage() {
               />
               <input
                 className="w-full"
-                placeholder="내 닉네임 (한 번 정하면 변경할 수 없습니다)"
+                placeholder="내 닉네임 (입장 후 변경 불가)"
                 value={nick2}
                 onChange={(e) => setNick2(e.target.value)}
                 required
